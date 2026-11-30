@@ -55,6 +55,8 @@ const EventListing = ({
   const [favoritesOnly, setFavoritesOnly] = React.useState(() => searchParams.get('favorites') === '1')
   // Nothing is hidden for being off-topic; a visitor can narrow the list to tech-related events.
   const [techOnly, setTechOnly] = React.useState(() => searchParams.get('tech') === '1')
+  // Events one can attend physically: in person or hybrid (online-only and unknown attendance are left out).
+  const [inPersonOnly, setInPersonOnly] = React.useState(() => searchParams.get('inperson') === '1')
   const [dateFrom, setDateFrom] = React.useState(() => searchParams.get('from') || '')
   const [dateTo, setDateTo] = React.useState(() => searchParams.get('to') || '')
 
@@ -70,11 +72,12 @@ const EventListing = ({
     if (freeOnly) params.free = '1'
     if (favoritesOnly) params.favorites = '1'
     if (techOnly) params.tech = '1'
+    if (inPersonOnly) params.inperson = '1'
     if (dateFrom) params.from = dateFrom
     if (dateTo) params.to = dateTo
     setSearchParams(params, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, selectedSource, selectedLocation, showPastEvents, selectedTags, freeOnly, favoritesOnly, techOnly, dateFrom, dateTo])
+  }, [searchTerm, selectedSource, selectedLocation, showPastEvents, selectedTags, freeOnly, favoritesOnly, techOnly, inPersonOnly, dateFrom, dateTo])
 
   React.useEffect(() => {
     if (usesPresetFilters) return
@@ -121,6 +124,7 @@ const EventListing = ({
     }
     if (favoritesOnly && !favorites.includes(String(event.id))) return false
     if (techOnly && event.topic === 'general') return false
+    if (inPersonOnly && event.attendance !== 'in_person' && event.attendance !== 'hybrid') return false
     if (dateFrom) {
       if (!event.date || new Date(event.date) < new Date(dateFrom)) return false
     }
@@ -151,6 +155,7 @@ const EventListing = ({
     setFreeOnly(false)
     setFavoritesOnly(false)
     setTechOnly(false)
+    setInPersonOnly(false)
     setDateFrom('')
     setDateTo('')
   }
@@ -162,7 +167,7 @@ const EventListing = ({
   }
 
   const hasFilters = searchTerm || selectedSource || selectedLocation || showPastEvents ||
-    selectedTags.length > 0 || freeOnly || favoritesOnly || techOnly || dateFrom || dateTo
+    selectedTags.length > 0 || freeOnly || favoritesOnly || techOnly || inPersonOnly || dateFrom || dateTo
 
   return (
     <div className="container py-4">
@@ -241,6 +246,16 @@ const EventListing = ({
             />
             <i className="fas fa-microchip"></i>
             {t('eventListing.techOnly')}
+          </label>
+
+          <label className={`filter-toggle ${inPersonOnly ? 'active' : ''}`}>
+            <input
+              type="checkbox"
+              checked={inPersonOnly}
+              onChange={e => setInPersonOnly(e.target.checked)}
+            />
+            <i className="fas fa-location-dot"></i>
+            {t('eventListing.inPersonOnly')}
           </label>
           <div className="filter-date-range" style={{ marginLeft: 'auto' }}>
             <input

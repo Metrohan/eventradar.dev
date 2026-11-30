@@ -92,6 +92,7 @@
     "freeOnly": "Free",
     "favoritesOnly": "My Favorites",
     "techOnly": "Tech related",
+    "inPersonOnly": "In person",
     "dateFrom": "Start date",
     "dateTo": "End date",
     "clear": "Clear",

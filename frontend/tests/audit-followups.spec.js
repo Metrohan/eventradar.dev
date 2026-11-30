@@ -128,6 +128,26 @@ test('tech-related filter narrows the list; with it off every event is shown', a
   await expect(page.locator('.event-card')).toHaveCount(3)
 })
 
+test('in-person filter keeps in-person and hybrid events; online-only and unknown are left out', async ({ page }) => {
+  const events = [
+    { ...future, id: 21, title: 'Yüz Yüze Meetup', attendance: 'in_person' },
+    { ...future, id: 22, title: 'Online Webinar', attendance: 'online' },
+    { ...future, id: 23, title: 'Hibrit Konferans', attendance: 'hybrid' },
+    { ...future, id: 24, title: 'Konumsuz Etkinlik', attendance: null },
+  ]
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events, total_count: 4, total_pages: 1 } }))
+  await page.goto('/')
+  await expect(page.locator('.event-card')).toHaveCount(4)
+  await page.getByText('In person', { exact: true }).click()
+  await expect(page.locator('.event-card')).toHaveCount(2)
+  await expect(page.getByText('Yüz Yüze Meetup', { exact: true })).toBeVisible()
+  await expect(page.getByText('Hibrit Konferans', { exact: true })).toBeVisible()
+  await expect(page.getByText('Online Webinar', { exact: true })).toHaveCount(0)
+  await expect(page).toHaveURL(/inperson=1/)
+  await page.getByText('In person', { exact: true }).click()
+  await expect(page.locator('.event-card')).toHaveCount(4)
+})
+
 test('event without a location gets no Event JSON-LD (Google requires one)', async ({ page }) => {
   await page.route('**/api/events/1', route => route.fulfill({ json: { ...future, location: null } }))
   await page.goto('/etkinlik/1')
