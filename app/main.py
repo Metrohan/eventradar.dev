@@ -220,6 +220,46 @@ async def sitemap():
         db.close()
 
 
+@app.get("/llms.txt", response_class=Response)
+async def llms_txt():
+    """LLM'ler için yapılandırılmış Markdown formatında platform özeti döner (llmstxt.org standardı)."""
+    from .services.llms_txt_service import build_llms_txt
+    from .services.event_lifecycle import visible_event_filter
+    from .models.event import Event
+    from .models.blog_post import BlogPost
+
+    db = SessionLocal()
+    try:
+        events = db.query(Event).filter(*visible_event_filter()).all()
+        posts = db.query(BlogPost).filter(BlogPost.is_published.is_(True)).all()
+        return Response(
+            content=build_llms_txt(events, posts),
+            media_type="text/plain; charset=utf-8",
+        )
+    finally:
+        db.close()
+
+
+@app.get("/llms-full.txt", response_class=Response)
+async def llms_full_txt():
+    """LLM'ler için tam etkinlik detaylarını içeren genişletilmiş Markdown dosyası döner."""
+    from .services.llms_txt_service import build_llms_full_txt
+    from .services.event_lifecycle import visible_event_filter
+    from .models.event import Event
+    from .models.blog_post import BlogPost
+
+    db = SessionLocal()
+    try:
+        events = db.query(Event).filter(*visible_event_filter()).all()
+        posts = db.query(BlogPost).filter(BlogPost.is_published.is_(True)).all()
+        return Response(
+            content=build_llms_full_txt(events, posts),
+            media_type="text/plain; charset=utf-8",
+        )
+    finally:
+        db.close()
+
+
 if __name__ == "__main__":
     import uvicorn
 
