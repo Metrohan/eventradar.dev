@@ -5,7 +5,6 @@ import '../styles/AccessibilityWidget.css'
 export default function AccessibilityWidget() {
   const { state, updateState, applyPreset, resetAll } = useAccessibility()
   const [isOpen, setIsOpen] = useState(false)
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 })
   const drawerRef = useRef(null)
   const buttonRef = useRef(null)
 
@@ -27,19 +26,8 @@ export default function AccessibilityWidget() {
     return () => document.removeEventListener('keydown', handleEsc)
   }, [isOpen])
 
-  useEffect(() => {
-    if (!state.magnifierEnabled) return
-
-    const handleMouseMove = (e) => {
-      setMousePos({ x: e.clientX, y: e.clientY })
-    }
-
-    document.addEventListener('mousemove', handleMouseMove)
-    return () => document.removeEventListener('mousemove', handleMouseMove)
-  }, [state.magnifierEnabled])
-
   const handleTabKey = (e) => {
-    if (!isOpen || !drawerRef.current) return
+    if (e.key !== 'Tab' || !isOpen || !drawerRef.current) return
     const focusable = drawerRef.current.querySelectorAll('button, input, [tabindex]')
     const first = focusable[0]
     const last = focusable[focusable.length - 1]
@@ -155,15 +143,6 @@ export default function AccessibilityWidget() {
                 />
                 <span>Disleksi Dostu Yazı Tipi</span>
               </label>
-
-              <label className="setting-toggle">
-                <input
-                  type="checkbox"
-                  checked={state.magnifierEnabled}
-                  onChange={(e) => updateState({ magnifierEnabled: e.target.checked })}
-                />
-                <span>Büyüteç</span>
-              </label>
             </section>
 
             {/* Color & Contrast Section */}
@@ -245,16 +224,6 @@ export default function AccessibilityWidget() {
             </button>
           </div>
         </div>
-      )}
-
-      {state.magnifierEnabled && (
-        <div
-          className="magnifier-lens"
-          style={{
-            left: mousePos.x - 75,
-            top: mousePos.y - 75
-          }}
-        />
       )}
     </>
   )

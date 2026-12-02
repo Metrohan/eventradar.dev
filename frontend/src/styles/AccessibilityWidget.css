@@ -215,22 +215,17 @@
 }
 
 /* Ensure widget remains readable with filters */
-.accessibility-drawer,
-.accessibility-button {
-  filter: none !important;
+[data-a11y-contrast="invert"] .accessibility-drawer,
+[data-a11y-contrast="invert"] .accessibility-button {
+  filter: invert(1) !important;
 }
 
-.magnifier-lens {
-  position: fixed;
-  width: 150px;
-  height: 150px;
-  border-radius: 50%;
-  border: 3px solid var(--action-primary);
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  pointer-events: none;
-  z-index: 999;
-  backdrop-filter: blur(0.5px);
-  background: rgba(255, 255, 255, 0.1);
-  transform: scale(1.5);
-  transform-origin: center center;
+[data-a11y-contrast="invert"][data-a11y-saturation="low"] .accessibility-drawer,
+[data-a11y-contrast="invert"][data-a11y-saturation="low"] .accessibility-button {
+  filter: invert(1) saturate(2) !important;
+}
+
+[data-a11y-contrast="invert"][data-a11y-saturation="grayscale"] .accessibility-drawer,
+[data-a11y-contrast="invert"][data-a11y-saturation="grayscale"] .accessibility-button {
+  filter: invert(1) saturate(0) !important;
 }

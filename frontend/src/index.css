@@ -1925,12 +1925,27 @@ code {
 [data-a11y-text-scale="140"] { font-size: 140%; }
 [data-a11y-text-scale="150"] { font-size: 150%; }
 
+[data-a11y-line-height="1.4"] { line-height: 1.4; }
+[data-a11y-line-height="1.5"] { line-height: 1.5; }
+[data-a11y-line-height="1.6"] { line-height: 1.6; }
+[data-a11y-line-height="1.7"] { line-height: 1.7; }
+[data-a11y-line-height="1.8"] { line-height: 1.8; }
+[data-a11y-line-height="1.9"] { line-height: 1.9; }
+[data-a11y-line-height="2.0"] { line-height: 2.0; }
+
+[data-a11y-text-spacing="1.0"] { letter-spacing: normal; word-spacing: normal; }
+[data-a11y-text-spacing="1.1"] { letter-spacing: 0.05em; word-spacing: 0.1em; }
+[data-a11y-text-spacing="1.2"] { letter-spacing: 0.1em; word-spacing: 0.15em; }
+[data-a11y-text-spacing="1.3"] { letter-spacing: 0.15em; word-spacing: 0.2em; }
+[data-a11y-text-spacing="1.4"] { letter-spacing: 0.2em; word-spacing: 0.25em; }
+[data-a11y-text-spacing="1.5"] { letter-spacing: 0.25em; word-spacing: 0.3em; }
+
 [data-a11y-dyslexia-font="true"] {
   font-family: 'Lexend', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 /* Contrast modes */
-[data-a11y-contrast="invert"] {
+[data-a11y-contrast="invert"] body {
   filter: invert(1);
 }
 
@@ -1961,18 +1976,27 @@ code {
 }
 
 /* Saturation */
-[data-a11y-saturation="low"] {
+[data-a11y-saturation="low"] body {
   filter: saturate(0.5);
 }
 
-[data-a11y-saturation="grayscale"] {
+[data-a11y-saturation="grayscale"] body {
   filter: saturate(0);
 }
 
+/* Combined filters (invert + saturation) */
+[data-a11y-contrast="invert"][data-a11y-saturation="low"] body {
+  filter: invert(1) saturate(0.5);
+}
+
+[data-a11y-contrast="invert"][data-a11y-saturation="grayscale"] body {
+  filter: invert(1) saturate(0);
+}
+
 /* Visual highlights */
-[data-a11y-highlight-headings="true"] h1,
-[data-a11y-highlight-headings="true"] h2,
-[data-a11y-highlight-headings="true"] h3,
+[data-a11y-highlight-headings="true"] h1:not(.accessibility-drawer h1):not(.accessibility-drawer h2):not(.accessibility-drawer h3),
+[data-a11y-highlight-headings="true"] h2:not(.accessibility-drawer h1):not(.accessibility-drawer h2):not(.accessibility-drawer h3),
+[data-a11y-highlight-headings="true"] h3:not(.accessibility-drawer h1):not(.accessibility-drawer h2):not(.accessibility-drawer h3),
 [data-a11y-highlight-headings="true"] h4,
 [data-a11y-highlight-headings="true"] h5,
 [data-a11y-highlight-headings="true"] h6 {
@@ -1981,12 +2005,12 @@ code {
   padding: 0.25em;
 }
 
-[data-a11y-highlight-links="true"] a {
+[data-a11y-highlight-links="true"] a:not(.accessibility-drawer a) {
   outline: 2px solid currentColor;
   text-decoration: underline;
 }
 
-[data-a11y-highlight-buttons="true"] button {
+[data-a11y-highlight-buttons="true"] button:not(.accessibility-drawer button):not(.accessibility-button) {
   outline: 3px solid currentColor;
   border: 2px solid currentColor;
 }
