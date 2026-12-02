@@ -14,6 +14,7 @@ from ..services.rate_limiter import FixedWindowRateLimiter, client_key
 from ..services.rss_service import build_events_rss
 from ..services.calendar_service import build_events_calendar
 from ..services.sitemap_service import build_sitemap
+from ..services.llms_txt_service import build_llms_txt, build_llms_full_txt
 from ..services.seo_head import build_head, build_home_body
 from ..services.event_lifecycle import visible_event_filter
 from ..models.blog_post import BlogPost
@@ -152,6 +153,24 @@ async def get_sitemap(db: Session = Depends(get_db)):
     posts = db.query(BlogPost).filter(BlogPost.is_published == True).all()  # noqa: E712
     xml = build_sitemap(events, posts)
     return Response(content=xml, media_type="application/xml")
+
+
+@router.get("/llms.txt")
+async def get_llms_txt(db: Session = Depends(get_db)):
+    """LLM'ler için yapılandırılmış Markdown formatında platform özeti döner (llmstxt.org standardı)."""
+    events = db.query(Event).filter(*visible_event_filter()).all()
+    posts = db.query(BlogPost).filter(BlogPost.is_published == True).all()  # noqa: E712
+    txt = build_llms_txt(events, posts)
+    return Response(content=txt, media_type="text/plain; charset=utf-8")
+
+
+@router.get("/llms-full.txt")
+async def get_llms_full_txt(db: Session = Depends(get_db)):
+    """LLM'ler için tam etkinlik detaylarını içeren genişletilmiş Markdown dosyası döner."""
+    events = db.query(Event).filter(*visible_event_filter()).all()
+    posts = db.query(BlogPost).filter(BlogPost.is_published == True).all()  # noqa: E712
+    txt = build_llms_full_txt(events, posts)
+    return Response(content=txt, media_type="text/plain; charset=utf-8")
 
 
 @router.get("/seo/head/{path:path}", include_in_schema=False)
