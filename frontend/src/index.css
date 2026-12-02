@@ -1912,3 +1912,89 @@ code {
 [data-theme="light"] .training-card {
   box-shadow: 0 2px 8px rgba(0,0,0,0.08);
 }
+
+/* =====================================================
+   ACCESSIBILITY EFFECTS
+   ===================================================== */
+
+/* Typography */
+[data-a11y-text-scale="110"] { font-size: 110%; }
+[data-a11y-text-scale="120"] { font-size: 120%; }
+[data-a11y-text-scale="130"] { font-size: 130%; }
+[data-a11y-text-scale="140"] { font-size: 140%; }
+[data-a11y-text-scale="150"] { font-size: 150%; }
+
+[data-a11y-dyslexia-font="true"] {
+  font-family: 'OpenDyslexic', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+/* Contrast modes */
+[data-a11y-contrast="invert"] {
+  filter: invert(1);
+}
+
+[data-a11y-contrast="dark"] {
+  --bg-primary: #000;
+  --bg-secondary: #111;
+  --bg-card: #222;
+  --text-primary: #fff;
+  --text-secondary: #ccc;
+}
+
+[data-a11y-contrast="light"] {
+  --bg-primary: #fff;
+  --bg-secondary: #f5f5f5;
+  --bg-card: #fff;
+  --text-primary: #000;
+  --text-secondary: #333;
+}
+
+[data-a11y-contrast="high-contrast"] {
+  --bg-primary: #000;
+  --bg-secondary: #000;
+  --bg-card: #000;
+  --text-primary: #fff;
+  --text-secondary: #ff0;
+  --action-primary: #ff0;
+  --border-color: #fff;
+}
+
+/* Saturation */
+[data-a11y-saturation="low"] {
+  filter: saturate(0.5);
+}
+
+[data-a11y-saturation="grayscale"] {
+  filter: saturate(0);
+}
+
+/* Visual highlights */
+[data-a11y-highlight-headings="true"] h1,
+[data-a11y-highlight-headings="true"] h2,
+[data-a11y-highlight-headings="true"] h3,
+[data-a11y-highlight-headings="true"] h4,
+[data-a11y-highlight-headings="true"] h5,
+[data-a11y-highlight-headings="true"] h6 {
+  background: rgba(255, 255, 0, 0.2);
+  border: 2px solid currentColor;
+  padding: 0.25em;
+}
+
+[data-a11y-highlight-links="true"] a {
+  outline: 2px solid currentColor;
+  text-decoration: underline;
+}
+
+[data-a11y-highlight-buttons="true"] button {
+  outline: 3px solid currentColor;
+  border: 2px solid currentColor;
+}
+
+/* Motion sensitivity */
+[data-a11y-motion-sensitive="true"] *,
+[data-a11y-motion-sensitive="true"] *::before,
+[data-a11y-motion-sensitive="true"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
