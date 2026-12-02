@@ -36,6 +36,8 @@ const BlogPage = lazy(() => import('./pages/BlogPage'))
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'))
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { AccessibilityProvider } from './contexts/AccessibilityContext'
+import AccessibilityWidget from './components/AccessibilityWidget'
 import { Toaster } from 'react-hot-toast'
 
 // Protected Route Wrapper
@@ -57,68 +59,71 @@ function App() {
   return (
     <ThemeProvider>
       <AuthProvider>
-        <ErrorBoundary>
-          <div className="App d-flex flex-column min-vh-100">
-            <ScrollToTop />
-            <Header />
-            <main className="flex-grow-1">
-              <Suspense fallback={<LoadingSpinner />}>
-                <Routes>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/etkinlik/:id" element={<EventDetailPage />} />
-                  <Route path="/bootcamp-rehberi" element={<BootcampRehberi />} />
-                  <Route path="/etkinlik-talep" element={<EventRequestPage />} />
-                  <Route path="/oneri-sikayet" element={<SuggestionPage />} />
-                  <Route path="/egitim-kaynaklari" element={<FreeTrainingsPage />} />
-                  <Route path="/status" element={<StatusPage />} />
-                  <Route path="/takvim" element={<CalendarPage />} />
-                  <Route path="/abone-onay" element={<SubscribeConfirmPage />} />
-                  <Route path="/abone-iptal" element={<UnsubscribePage />} />
-                  <Route path="/blog" element={<BlogPage />} />
-                  <Route path="/blog/:slug" element={<BlogDetailPage />} />
-                  <Route path="/hackathonlar" element={<HackathonlarPage />} />
-                  <Route path="/bootcamplar" element={<BootcamplarPage />} />
-                  <Route path="/online-etkinlikler" element={<OnlineEtkinliklerPage />} />
-                  <Route path="/bu-haftaki-etkinlikler" element={<BuHaftakiEtkinliklerPage />} />
-                  <Route path="/son-basvurular" element={<SonBasvurularPage />} />
+        <AccessibilityProvider>
+          <ErrorBoundary>
+            <div className="App d-flex flex-column min-vh-100">
+              <ScrollToTop />
+              <Header />
+              <main className="flex-grow-1">
+                <Suspense fallback={<LoadingSpinner />}>
+                  <Routes>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/etkinlik/:id" element={<EventDetailPage />} />
+                    <Route path="/bootcamp-rehberi" element={<BootcampRehberi />} />
+                    <Route path="/etkinlik-talep" element={<EventRequestPage />} />
+                    <Route path="/oneri-sikayet" element={<SuggestionPage />} />
+                    <Route path="/egitim-kaynaklari" element={<FreeTrainingsPage />} />
+                    <Route path="/status" element={<StatusPage />} />
+                    <Route path="/takvim" element={<CalendarPage />} />
+                    <Route path="/abone-onay" element={<SubscribeConfirmPage />} />
+                    <Route path="/abone-iptal" element={<UnsubscribePage />} />
+                    <Route path="/blog" element={<BlogPage />} />
+                    <Route path="/blog/:slug" element={<BlogDetailPage />} />
+                    <Route path="/hackathonlar" element={<HackathonlarPage />} />
+                    <Route path="/bootcamplar" element={<BootcamplarPage />} />
+                    <Route path="/online-etkinlikler" element={<OnlineEtkinliklerPage />} />
+                    <Route path="/bu-haftaki-etkinlikler" element={<BuHaftakiEtkinliklerPage />} />
+                    <Route path="/son-basvurular" element={<SonBasvurularPage />} />
 
-                  {/* Admin Routes */}
-                  <Route path="/admin/login" element={<AdminLoginPage />} />
-                  <Route path="/admin/dashboard" element={
-                    <ProtectedRoute><AdminDashboard /></ProtectedRoute>
-                  } />
-                  <Route path="/admin/scrapers" element={
-                    <ProtectedRoute><ScraperControlPage /></ProtectedRoute>
-                  } />
-                  <Route path="/admin/notifications" element={
-                    <ProtectedRoute><NotificationPage /></ProtectedRoute>
-                  } />
-                  <Route path="/admin/analytics" element={
-                    <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
-                  } />
-                  <Route path="/admin/quality" element={
-                    <ProtectedRoute><QualityPage /></ProtectedRoute>
-                  } />
+                    {/* Admin Routes */}
+                    <Route path="/admin/login" element={<AdminLoginPage />} />
+                    <Route path="/admin/dashboard" element={
+                      <ProtectedRoute><AdminDashboard /></ProtectedRoute>
+                    } />
+                    <Route path="/admin/scrapers" element={
+                      <ProtectedRoute><ScraperControlPage /></ProtectedRoute>
+                    } />
+                    <Route path="/admin/notifications" element={
+                      <ProtectedRoute><NotificationPage /></ProtectedRoute>
+                    } />
+                    <Route path="/admin/analytics" element={
+                      <ProtectedRoute><AnalyticsPage /></ProtectedRoute>
+                    } />
+                    <Route path="/admin/quality" element={
+                      <ProtectedRoute><QualityPage /></ProtectedRoute>
+                    } />
 
-                  {/* Error Routes */}
-                  <Route path="/error/server" element={<ServerErrorPage />} />
-                  <Route path="/redirect" element={<RedirectPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </Suspense>
-            </main>
-            <Footer />
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                style: {
-                  background: 'var(--bg-card)',
-                  color: 'var(--text-primary)',
-                },
-              }}
-            />
-          </div>
-        </ErrorBoundary>
+                    {/* Error Routes */}
+                    <Route path="/error/server" element={<ServerErrorPage />} />
+                    <Route path="/redirect" element={<RedirectPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </Suspense>
+              </main>
+              <Footer />
+              <Toaster
+                position="top-right"
+                toastOptions={{
+                  style: {
+                    background: 'var(--bg-card)',
+                    color: 'var(--text-primary)',
+                  },
+                }}
+              />
+            </div>
+          </ErrorBoundary>
+          <AccessibilityWidget />
+        </AccessibilityProvider>
       </AuthProvider>
     </ThemeProvider>
   )
