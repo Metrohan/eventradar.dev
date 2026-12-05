@@ -3,8 +3,8 @@
    ===================================================== */
 
 :root {
-  --a11y-contrast-filter: none;
-  --a11y-saturation-filter: none;
+  --a11y-contrast-filter: contrast(1);
+  --a11y-saturation-filter: saturate(1);
 }
 
 /* Text Size */
