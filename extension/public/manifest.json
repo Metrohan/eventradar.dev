@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "EventRadar Quick Add",
+  "version": "0.1.0",
+  "description": "Save tech events from any webpage to EventRadar in one click.",
+  "permissions": ["activeTab", "scripting", "storage", "offscreen"],
+  "host_permissions": ["https://eventradar.dev/*", "http://localhost:8000/*"],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Save to EventRadar"
+  },
+  "background": {
+    "service_worker": "background.js",
+    "type": "module"
+  },
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  }
+}
