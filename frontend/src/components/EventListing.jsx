@@ -45,11 +45,17 @@ const EventListing = ({
   const searchTerm = controlledSearchTerm !== undefined ? controlledSearchTerm : internalSearchTerm
   const setSearchTerm = onSearchTermChange || setInternalSearchTerm
   const [selectedSource, setSelectedSource] = React.useState(() => searchParams.get('source') || savedFilters.source || '')
+  const [sourceMode, setSourceMode] = React.useState(() => searchParams.get('sourceMode') === 'exclude' ? 'exclude' : (savedFilters.sourceMode || 'include'))
   const [selectedLocation, setSelectedLocation] = React.useState(() => searchParams.get('location') || initialLocation || savedFilters.location || '')
+  const [locationMode, setLocationMode] = React.useState(() => searchParams.get('locationMode') === 'exclude' ? 'exclude' : (savedFilters.locationMode || 'include'))
   const [showPastEvents, setShowPastEvents] = React.useState(() => searchParams.get('past') === '1')
   const [selectedTags, setSelectedTags] = React.useState(() => {
     const fromUrl = searchParams.get('tags')
     return fromUrl ? fromUrl.split(',') : (initialTags.length ? initialTags : savedFilters.tags || [])
+  })
+  const [excludedTags, setExcludedTags] = React.useState(() => {
+    const fromUrl = searchParams.get('excludeTags')
+    return fromUrl ? fromUrl.split(',') : (savedFilters.excludedTags || [])
   })
   const [freeOnly, setFreeOnly] = React.useState(() => searchParams.has('free') ? searchParams.get('free') === '1' : Boolean(savedFilters.freeOnly))
   const [favoritesOnly, setFavoritesOnly] = React.useState(() => searchParams.get('favorites') === '1')
@@ -63,10 +69,17 @@ const EventListing = ({
   React.useEffect(() => {
     const params = {}
     if (searchTerm) params.q = searchTerm
-    if (selectedSource) params.source = selectedSource
-    if (selectedLocation) params.location = selectedLocation
+    if (selectedSource) {
+      params.source = selectedSource
+      if (sourceMode === 'exclude') params.sourceMode = 'exclude'
+    }
+    if (selectedLocation) {
+      params.location = selectedLocation
+      if (locationMode === 'exclude') params.locationMode = 'exclude'
+    }
     if (showPastEvents) params.past = '1'
     if (selectedTags.length > 0) params.tags = selectedTags.join(',')
+    if (excludedTags.length > 0) params.excludeTags = excludedTags.join(',')
     if (freeOnly) params.free = '1'
     if (favoritesOnly) params.favorites = '1'
     if (techOnly) params.tech = '1'
@@ -74,12 +87,12 @@ const EventListing = ({
     if (dateTo) params.to = dateTo
     setSearchParams(params, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, selectedSource, selectedLocation, showPastEvents, selectedTags, freeOnly, favoritesOnly, techOnly, dateFrom, dateTo])
+  }, [searchTerm, selectedSource, sourceMode, selectedLocation, locationMode, showPastEvents, selectedTags, excludedTags, freeOnly, favoritesOnly, techOnly, dateFrom, dateTo])
 
   React.useEffect(() => {
     if (usesPresetFilters) return
-    saveFilters({ source: selectedSource, location: selectedLocation, tags: selectedTags, freeOnly })
-  }, [usesPresetFilters, selectedSource, selectedLocation, selectedTags, freeOnly])
+    saveFilters({ source: selectedSource, sourceMode, location: selectedLocation, locationMode, tags: selectedTags, excludedTags, freeOnly })
+  }, [usesPresetFilters, selectedSource, sourceMode, selectedLocation, locationMode, selectedTags, excludedTags, freeOnly])
 
   const { data: eventsData, isLoading, error } = useQuery(
     showPastEvents ? 'events-history' : 'events',
@@ -105,11 +118,16 @@ const EventListing = ({
       const s = searchTerm.toLowerCase()
       if (!event.title?.toLowerCase().includes(s) && !event.description?.toLowerCase().includes(s)) return false
     }
-    if (selectedSource && event.source !== selectedSource) return false
-    if (selectedLocation && event.location !== selectedLocation) return false
-    if (selectedTags.length > 0) {
+    if (selectedSource) {
+      if (sourceMode === 'exclude' ? event.source === selectedSource : event.source !== selectedSource) return false
+    }
+    if (selectedLocation) {
+      if (locationMode === 'exclude' ? event.location === selectedLocation : event.location !== selectedLocation) return false
+    }
+    if (selectedTags.length > 0 || excludedTags.length > 0) {
       const eventTags = event.tags || []
-      if (!selectedTags.some(t => eventTags.includes(t))) return false
+      if (selectedTags.length > 0 && !selectedTags.some(t => eventTags.includes(t))) return false
+      if (excludedTags.length > 0 && excludedTags.some(t => eventTags.includes(t))) return false
     }
     if (freeOnly) {
       // Events have no structured price field; this is a best-effort keyword
@@ -145,9 +163,12 @@ const EventListing = ({
   const clearFilters = () => {
     setSearchTerm('')
     setSelectedSource('')
+    setSourceMode('include')
     setSelectedLocation('')
+    setLocationMode('include')
     setShowPastEvents(false)
     setSelectedTags([])
+    setExcludedTags([])
     setFreeOnly(false)
     setFavoritesOnly(false)
     setTechOnly(false)
@@ -156,13 +177,22 @@ const EventListing = ({
   }
 
   const toggleTag = (name) => {
-    setSelectedTags(prev =>
-      prev.includes(name) ? prev.filter(t => t !== name) : [...prev, name]
-    )
+    if (selectedTags.includes(name)) {
+      setSelectedTags(prev => prev.filter(t => t !== name))
+      setExcludedTags(prev => [...prev, name])
+    } else if (excludedTags.includes(name)) {
+      setExcludedTags(prev => prev.filter(t => t !== name))
+    } else {
+      setSelectedTags(prev => [...prev, name])
+    }
   }
 
+  const hasNegativeFilters = (selectedSource && sourceMode === 'exclude') ||
+    (selectedLocation && locationMode === 'exclude') ||
+    excludedTags.length > 0
+
   const hasFilters = searchTerm || selectedSource || selectedLocation || showPastEvents ||
-    selectedTags.length > 0 || freeOnly || favoritesOnly || techOnly || dateFrom || dateTo
+    selectedTags.length > 0 || excludedTags.length > 0 || freeOnly || favoritesOnly || techOnly || dateFrom || dateTo
 
   return (
     <div className="container py-4">
@@ -171,11 +201,14 @@ const EventListing = ({
       {/* Filters */}
       <div className="filters-section mb-4">
         <div className="filter-row">
-          <div className="filter-select-wrap">
+          <div className="filter-select-wrap" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
             <select
               className="filter-select"
               value={selectedSource}
-              onChange={e => setSelectedSource(e.target.value)}
+              onChange={e => {
+                setSelectedSource(e.target.value)
+                if (!e.target.value) setSourceMode('include')
+              }}
               aria-label={t('eventListing.selectPlatform')}
             >
               <option value="">{t('eventListing.allPlatforms')}</option>
@@ -184,14 +217,29 @@ const EventListing = ({
               ))}
             </select>
             <i className="fas fa-chevron-down filter-select-arrow"></i>
+            {selectedSource && (
+              <button
+                type="button"
+                className="filter-toggle"
+                onClick={() => setSourceMode(prev => prev === 'include' ? 'exclude' : 'include')}
+                title={t('eventListing.toggleFilterMode')}
+                aria-label={t('eventListing.toggleFilterMode')}
+                style={sourceMode === 'exclude' ? { color: '#ef4444', borderColor: 'rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', fontWeight: 700 } : { fontWeight: 700 }}
+              >
+                {sourceMode === 'exclude' ? t('eventListing.excludeMode') : t('eventListing.includeMode')}
+              </button>
+            )}
           </div>
 
           {filterOptions.locations.length > 0 && (
-            <div className="filter-select-wrap">
+            <div className="filter-select-wrap" style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <select
                 className="filter-select"
                 value={selectedLocation}
-                onChange={e => setSelectedLocation(e.target.value)}
+                onChange={e => {
+                  setSelectedLocation(e.target.value)
+                  if (!e.target.value) setLocationMode('include')
+                }}
                 aria-label={t('eventListing.selectLocation')}
               >
                 <option value="">{t('eventListing.allLocations')}</option>
@@ -200,6 +248,18 @@ const EventListing = ({
                 ))}
               </select>
               <i className="fas fa-chevron-down filter-select-arrow"></i>
+              {selectedLocation && (
+                <button
+                  type="button"
+                  className="filter-toggle"
+                  onClick={() => setLocationMode(prev => prev === 'include' ? 'exclude' : 'include')}
+                  title={t('eventListing.toggleFilterMode')}
+                  aria-label={t('eventListing.toggleFilterMode')}
+                  style={locationMode === 'exclude' ? { color: '#ef4444', borderColor: 'rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', fontWeight: 700 } : { fontWeight: 700 }}
+                >
+                  {locationMode === 'exclude' ? t('eventListing.excludeMode') : t('eventListing.includeMode')}
+                </button>
+              )}
             </div>
           )}
 
@@ -280,12 +340,54 @@ const EventListing = ({
             <TagBadge
               key={name}
               name={name}
-              selected={selectedTags.includes(name)}
+              filterState={selectedTags.includes(name) ? 'include' : excludedTags.includes(name) ? 'exclude' : 'neutral'}
               clickable
               onClick={() => toggleTag(name)}
             />
           ))}
         </div>
+
+        {hasNegativeFilters && (
+          <div className="filter-row" style={{ marginTop: '8px', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+            {selectedSource && sourceMode === 'exclude' && (
+              <button
+                type="button"
+                className="filter-toggle"
+                onClick={() => { setSelectedSource(''); setSourceMode('include') }}
+                style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', fontSize: '0.75rem', padding: '2px 8px' }}
+              >
+                <span>{t('eventListing.notPrefix')}</span>
+                <span style={{ textDecoration: 'line-through' }}>{selectedSource}</span>
+                <i className="fas fa-times" style={{ marginLeft: '4px' }}></i>
+              </button>
+            )}
+            {selectedLocation && locationMode === 'exclude' && (
+              <button
+                type="button"
+                className="filter-toggle"
+                onClick={() => { setSelectedLocation(''); setLocationMode('include') }}
+                style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', fontSize: '0.75rem', padding: '2px 8px' }}
+              >
+                <span>{t('eventListing.notPrefix')}</span>
+                <span style={{ textDecoration: 'line-through' }}>{selectedLocation}</span>
+                <i className="fas fa-times" style={{ marginLeft: '4px' }}></i>
+              </button>
+            )}
+            {excludedTags.map(tag => (
+              <button
+                key={`neg-${tag}`}
+                type="button"
+                className="filter-toggle"
+                onClick={() => setExcludedTags(prev => prev.filter(t => t !== tag))}
+                style={{ color: '#ef4444', borderColor: 'rgba(239,68,68,0.5)', background: 'rgba(239,68,68,0.15)', fontSize: '0.75rem', padding: '2px 8px' }}
+              >
+                <span>{t('eventListing.notPrefix')}</span>
+                <span style={{ textDecoration: 'line-through' }}>{t(TAG_STYLES[tag]?.labelKey || tag)}</span>
+                <i className="fas fa-times" style={{ marginLeft: '4px' }}></i>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Section header */}
