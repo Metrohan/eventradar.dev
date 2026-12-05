@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { extractPageSnapshot } from '../extractors/domExtractor.js';
 import { mergeRefinedFields } from '../engine/smartParser.js';
 
-const API_BASE = 'https://eventradar.dev';
+const API_BASE = import.meta.env.VITE_API_BASE || 'https://eventradar.dev';
 
 export default function App() {
   const [form, setForm] = useState({
