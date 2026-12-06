@@ -202,6 +202,31 @@ async def robots_txt():
     return Response(content=ROBOTS_TXT, media_type="text/plain")
 
 
+@app.get("/llms.txt", response_class=Response)
+async def llms_txt():
+    """Markdown site summary for LLMs and AI assistants (see llms_service)."""
+    from .services.llms_service import LLMS_TXT
+
+    return Response(content=LLMS_TXT, media_type="text/plain; charset=utf-8")
+
+
+@app.get("/llms-full.txt", response_class=Response)
+async def llms_full_txt():
+    """``llms.txt`` plus the upcoming events as Markdown (facts only)."""
+    from datetime import datetime, timezone
+    from .services.llms_service import build_llms_full
+    from .services.event_lifecycle import visible_event_filter
+    from .models.event import Event
+
+    db = SessionLocal()
+    try:
+        events = db.query(Event).filter(*visible_event_filter()).all()
+        body = build_llms_full(events, now=datetime.now(timezone.utc))
+        return Response(content=body, media_type="text/plain; charset=utf-8")
+    finally:
+        db.close()
+
+
 @app.get("/sitemap.xml", response_class=Response)
 async def sitemap():
     from .services.sitemap_service import build_sitemap

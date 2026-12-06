@@ -534,7 +534,18 @@ def test_coderspace_scrape_uses_plain_http_and_utf8():
     response.headers["content-type"] = "text/html"
     response._content = _html("coderspace_list.html").encode("utf-8")
     response.encoding = "ISO-8859-1"
-    with patch("app.scrapers.cs_scraper.requests.get", return_value=response):
+    # The parser drops events whose deadline is already past, so pin "now" to
+    # the fixture's date; this test is about the HTTP/UTF-8 path, not the clock.
+    from app.scrapers import cs_scraper
+
+    real_parse = cs_scraper.parse_coderspace_events
+    with (
+        patch("app.scrapers.cs_scraper.requests.get", return_value=response),
+        patch(
+            "app.scrapers.cs_scraper.parse_coderspace_events",
+            side_effect=lambda html: real_parse(html, now=datetime(2026, 11, 3)),
+        ),
+    ):
         events = scrape_coderspace_events()
 
     assert any(e["title"] == "Boğaziçi Teknoloji Zirvesi" for e in events)

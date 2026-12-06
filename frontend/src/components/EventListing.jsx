@@ -61,6 +61,12 @@ const EventListing = ({
   const [favoritesOnly, setFavoritesOnly] = React.useState(() => searchParams.get('favorites') === '1')
   // Nothing is hidden for being off-topic; a visitor can narrow the list to tech-related events.
   const [techOnly, setTechOnly] = React.useState(() => searchParams.get('tech') === '1')
+  // Events one can attend physically: in person or hybrid (online-only and unknown attendance are left out).
+  const [inPersonOnly, setInPersonOnly] = React.useState(() => searchParams.get('inperson') === '1')
+  // Exclusion ("NOT") filters, issue #131. They drop events that match the chosen
+  // value and keep everything else, including events where the field is unknown.
+  const [excludedCity, setExcludedCity] = React.useState(() => searchParams.get('exclude_city') || '')
+  const [excludedAttendance, setExcludedAttendance] = React.useState(() => searchParams.get('exclude_attendance') || '')
   const [dateFrom, setDateFrom] = React.useState(() => searchParams.get('from') || '')
   const [dateTo, setDateTo] = React.useState(() => searchParams.get('to') || '')
 
@@ -83,11 +89,14 @@ const EventListing = ({
     if (freeOnly) params.free = '1'
     if (favoritesOnly) params.favorites = '1'
     if (techOnly) params.tech = '1'
+    if (inPersonOnly) params.inperson = '1'
+    if (excludedCity) params.exclude_city = excludedCity
+    if (excludedAttendance) params.exclude_attendance = excludedAttendance
     if (dateFrom) params.from = dateFrom
     if (dateTo) params.to = dateTo
     setSearchParams(params, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, selectedSource, sourceMode, selectedLocation, locationMode, showPastEvents, selectedTags, excludedTags, freeOnly, favoritesOnly, techOnly, dateFrom, dateTo])
+  }, [searchTerm, selectedSource, selectedLocation, showPastEvents, selectedTags, freeOnly, favoritesOnly, techOnly, inPersonOnly, excludedCity, excludedAttendance, dateFrom, dateTo])
 
   React.useEffect(() => {
     if (usesPresetFilters) return
@@ -100,11 +109,12 @@ const EventListing = ({
   )
 
   const filterOptions = React.useMemo(() => {
-    if (!eventsData?.data?.events) return { locations: [], sources: [] }
+    if (!eventsData?.data?.events) return { locations: [], sources: [], cities: [] }
     const events = eventsData.data.events
     const locations = [...new Set(events.map(e => e.location).filter(Boolean))].sort()
     const sources = [...new Set(events.map(e => e.source).filter(Boolean))].sort()
-    return { locations, sources }
+    const cities = [...new Set(events.map(e => e.city).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'))
+    return { locations, sources, cities }
   }, [eventsData])
 
   if (isLoading) return <LoadingSpinner />
@@ -139,6 +149,9 @@ const EventListing = ({
     }
     if (favoritesOnly && !favorites.includes(String(event.id))) return false
     if (techOnly && event.topic === 'general') return false
+    if (inPersonOnly && event.attendance !== 'in_person' && event.attendance !== 'hybrid') return false
+    if (excludedCity && event.city === excludedCity) return false
+    if (excludedAttendance && event.attendance === excludedAttendance) return false
     if (dateFrom) {
       if (!event.date || new Date(event.date) < new Date(dateFrom)) return false
     }
@@ -172,6 +185,9 @@ const EventListing = ({
     setFreeOnly(false)
     setFavoritesOnly(false)
     setTechOnly(false)
+    setInPersonOnly(false)
+    setExcludedCity('')
+    setExcludedAttendance('')
     setDateFrom('')
     setDateTo('')
   }
@@ -192,7 +208,7 @@ const EventListing = ({
     excludedTags.length > 0
 
   const hasFilters = searchTerm || selectedSource || selectedLocation || showPastEvents ||
-    selectedTags.length > 0 || excludedTags.length > 0 || freeOnly || favoritesOnly || techOnly || dateFrom || dateTo
+    selectedTags.length > 0 || freeOnly || favoritesOnly || techOnly || inPersonOnly || excludedCity || excludedAttendance || dateFrom || dateTo
 
   return (
     <div className="container py-4">
@@ -302,6 +318,48 @@ const EventListing = ({
             <i className="fas fa-microchip"></i>
             {t('eventListing.techOnly')}
           </label>
+
+          <label className={`filter-toggle ${inPersonOnly ? 'active' : ''}`}>
+            <input
+              type="checkbox"
+              checked={inPersonOnly}
+              onChange={e => setInPersonOnly(e.target.checked)}
+            />
+            <i className="fas fa-location-dot"></i>
+            {t('eventListing.inPersonOnly')}
+          </label>
+
+          {filterOptions.cities.length > 0 && (
+            <div className="filter-select-wrap">
+              <select
+                className="filter-select"
+                value={excludedCity}
+                onChange={e => setExcludedCity(e.target.value)}
+                aria-label={t('eventListing.excludeCity')}
+              >
+                <option value="">{t('eventListing.excludeCity')}</option>
+                {filterOptions.cities.map(city => (
+                  <option key={city} value={city}>{city}</option>
+                ))}
+              </select>
+              <i className="fas fa-chevron-down filter-select-arrow"></i>
+            </div>
+          )}
+
+          <div className="filter-select-wrap">
+            <select
+              className="filter-select"
+              value={excludedAttendance}
+              onChange={e => setExcludedAttendance(e.target.value)}
+              aria-label={t('eventListing.excludeAttendance')}
+            >
+              <option value="">{t('eventListing.excludeAttendance')}</option>
+              <option value="online">{t('eventListing.attendanceOnline')}</option>
+              <option value="in_person">{t('eventListing.attendanceInPerson')}</option>
+              <option value="hybrid">{t('eventListing.attendanceHybrid')}</option>
+            </select>
+            <i className="fas fa-chevron-down filter-select-arrow"></i>
+          </div>
           <div className="filter-date-range" style={{ marginLeft: 'auto' }}>
             <input
               type="date"
