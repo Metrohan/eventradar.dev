@@ -1,4 +1,4 @@
-FROM --platform=linux/amd64 python:3.11-slim
+FROM python:3.11-slim
 
 # Uygulama dizinini oluştur ve içine gir
 WORKDIR /app
