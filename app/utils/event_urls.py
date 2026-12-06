@@ -55,8 +55,17 @@ def resolve_event_slug(db, slug, include_past=True):
         EventSlugAlias, EventSlugAlias.event_id == Event.id
     )
     query = query.filter(or_(Event.slug == slug, EventSlugAlias.slug == slug))
+    event = query.first()
+    if event is None:
+        return None
+    if event.canonical_event_id is not None:
+        canonical = db.query(Event).filter(Event.id == event.canonical_event_id).first()
+        if canonical is None:
+            return None
+        event = canonical
+    check_query = db.query(Event).filter(Event.id == event.id)
     return (
-        query.filter(history_event_filter()).first()
+        check_query.filter(history_event_filter()).first()
         if include_past
-        else query.filter(*visible_event_filter()).first()
+        else check_query.filter(*visible_event_filter()).first()
     )
