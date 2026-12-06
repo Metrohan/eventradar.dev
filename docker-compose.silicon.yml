@@ -1,0 +1,6 @@
+services:
+  backend:
+    platform: linux/amd64
+
+  scraper:
+    platform: linux/amd64

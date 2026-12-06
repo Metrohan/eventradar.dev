@@ -96,6 +96,14 @@ After the stack starts:
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
 
+> **Apple Silicon (macOS ARM64):** Some Python dependencies require `linux/amd64`. Use the dedicated override file or set `DOCKER_DEFAULT_PLATFORM`:
+>
+> ```bash
+> docker compose -f docker-compose.yml -f docker-compose.silicon.yml up -d --build
+> # or
+> DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose up -d --build
+> ```
+
 ## Scrapers
 
 | Source | Status | Fetch mode |
