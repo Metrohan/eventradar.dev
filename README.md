@@ -130,6 +130,14 @@ curl http://localhost:8000/health
 # Frontend: http://localhost:3000
 ```
 
+> **Apple Silicon (macOS ARM64):** Bazı Python bağımlılıkları `linux/amd64` mimarisi gerektirir. Bunun için ek override dosyasını kullanabilir veya `DOCKER_DEFAULT_PLATFORM` değişkenini ayarlayabilirsiniz:
+>
+> ```bash
+> docker compose -f docker-compose.yml -f docker-compose.silicon.yml up -d --build
+> # veya
+> DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose up -d --build
+> ```
+
 ## Scrapers
 
 | Kaynak | Durum | Çalışma biçimi |
