@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "description": "Save tech events from any webpage to EventRadar in one click.",
   "permissions": ["activeTab", "scripting", "storage", "offscreen"],
-  "host_permissions": ["https://eventradar.dev/*", "http://localhost:8000/*"],
+  "host_permissions": ["https://eventradar.dev/*"],
   "action": {
     "default_popup": "popup.html",
     "default_title": "Save to EventRadar"
