@@ -440,3 +440,7 @@ Projeye katkıda bulunan herkese teşekkürler! Bu liste her main push'unda [con
 	<tbody>
 </table>
 <!-- readme: contributors -end -->
+
+## 🧩 Tarayıcı Eklentisi
+
+Web'de gezinirken bulduğunuz etkinlikleri tek tıkla EventRadar'a eklemek için **EventRadar Quick Add** tarayıcı eklentisini kullanabilirsiniz. Kurulum ve kullanım detayları için [extension/README.tr.md](extension/README.tr.md) ([English](extension/README.md)) dosyasına göz atın.

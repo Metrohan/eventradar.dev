@@ -386,3 +386,7 @@ Thanks to everyone who contributed to this project! This list is auto-updated on
 	<tbody>
 </table>
 <!-- readme: contributors -end -->
+
+## 🧩 Browser Extension
+
+Save tech events from any webpage to EventRadar in one click using the **EventRadar Quick Add** browser extension. See [extension/README.md](extension/README.md) ([Türkçe](extension/README.tr.md)) for installation and usage instructions.
