@@ -1,6 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { extractPageSnapshot } from '../extractors/domExtractor.js';
 import { mergeRefinedFields } from '../engine/smartParser.js';
+import {
+  getSmartAutofillEnabled,
+  setSmartAutofillEnabled,
+} from '../engine/preferences.js';
 
 const API_BASE = import.meta.env.VITE_API_BASE || 'https://eventradar.dev';
 
@@ -12,15 +16,40 @@ export default function App() {
     event_description: '',
     contact_email: '',
   });
+  const [smartAutofill, setSmartAutofill] = useState(false);
   const [refining, setRefining] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState(null);
   const dirtyFieldsRef = useRef(new Set());
+  const snapshotRef = useRef(null);
+  const refineRequestIdRef = useRef(0);
+  const mountedRef = useRef(true);
+
+  const runSmartAutofill = useCallback((snapshot) => {
+    if (!snapshot || !chrome?.runtime?.sendMessage) return;
+    if (snapshot.event_date && snapshot.event_description) return;
+
+    const requestId = ++refineRequestIdRef.current;
+    setRefining(true);
+    chrome.runtime.sendMessage({ type: 'REFINE_EVENT', snapshot }, (res) => {
+      if (!mountedRef.current || refineRequestIdRef.current !== requestId) return;
+      setRefining(false);
+      if (res?.refined) {
+        setForm((prev) =>
+          mergeRefinedFields(prev, res.refined, dirtyFieldsRef.current)
+        );
+      }
+    });
+  }, []);
 
   useEffect(() => {
-    let active = true;
+    mountedRef.current = true;
 
     async function initFromActiveTab() {
+      const enabled = await getSmartAutofillEnabled();
+      if (!mountedRef.current) return;
+      setSmartAutofill(enabled);
+
       if (!chrome?.tabs?.query || !chrome?.scripting?.executeScript) return;
 
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -32,7 +61,8 @@ export default function App() {
           func: extractPageSnapshot,
         });
 
-        if (!active || !snapshot) return;
+        if (!mountedRef.current || !snapshot) return;
+        snapshotRef.current = snapshot;
 
         setForm((prev) => ({
           ...prev,
@@ -42,18 +72,9 @@ export default function App() {
           event_description: snapshot.event_description || '',
         }));
 
-        // Silently refine any missing fields in the background
-        if (!snapshot.event_date || !snapshot.event_description) {
-          setRefining(true);
-          chrome.runtime.sendMessage({ type: 'REFINE_EVENT', snapshot }, (res) => {
-            if (!active) return;
-            setRefining(false);
-            if (res?.refined) {
-              setForm((prev) =>
-                mergeRefinedFields(prev, res.refined, dirtyFieldsRef.current)
-              );
-            }
-          });
+        // Only run background Smart Autofill when the user has explicitly opted in
+        if (enabled && (!snapshot.event_date || !snapshot.event_description)) {
+          runSmartAutofill(snapshot);
         }
       } catch {
         // Restricted pages (chrome://, etc.) fall back to empty manual form
@@ -62,9 +83,30 @@ export default function App() {
 
     initFromActiveTab();
     return () => {
-      active = false;
+      mountedRef.current = false;
     };
-  }, []);
+  }, [runSmartAutofill]);
+
+  const handleToggleSmartAutofill = async (e) => {
+    const nextEnabled = e.target.checked;
+    setSmartAutofill(nextEnabled);
+    await setSmartAutofillEnabled(nextEnabled);
+
+    if (nextEnabled) {
+      const snapshot = snapshotRef.current;
+      if (snapshot && (!form.event_date || !form.event_description)) {
+        runSmartAutofill({
+          ...snapshot,
+          event_date: form.event_date || snapshot.event_date,
+          event_description: form.event_description || snapshot.event_description,
+        });
+      }
+    } else {
+      refineRequestIdRef.current += 1;
+      setRefining(false);
+      chrome?.runtime?.sendMessage?.({ type: 'DISABLE_SMART_AUTOFILL' });
+    }
+  };
 
   const handleChange = (field) => (e) => {
     dirtyFieldsRef.current.add(field);
@@ -112,6 +154,29 @@ export default function App() {
         <span className="brand-dot" />
         <h1>Save to EventRadar</h1>
       </header>
+
+      <section className="autofill-card" aria-label="Smart Autofill">
+        <div className="autofill-row">
+          <span className="autofill-title">Smart Autofill</span>
+          <label className="toggle-switch">
+            <input
+              type="checkbox"
+              role="switch"
+              aria-label="Enable Smart Autofill"
+              checked={smartAutofill}
+              onChange={handleToggleSmartAutofill}
+            />
+            <span className="toggle-slider" />
+          </label>
+        </div>
+        <p className="autofill-hint">
+          {smartAutofill
+            ? refining
+              ? 'Filling missing date or description on your device…'
+              : 'On-device autofill enabled for pages with missing details.'
+            : 'Automatically fills missing dates & descriptions on your device. Enabling requires a one-time background download (~350 MB).'}
+        </p>
+      </section>
 
       <form onSubmit={handleSubmit} className="popup-form">
         <label>

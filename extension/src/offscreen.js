@@ -8,8 +8,7 @@ import {
 let enginePromise = null;
 
 /**
- * Silently initializes the local WebGPU engine on demand.
- * No progress bars, no model names, no user-facing AI state.
+ * Lazily initializes the local engine only after explicit user opt-in.
  */
 async function getEngine() {
   if (typeof navigator === 'undefined' || !('gpu' in navigator)) {
