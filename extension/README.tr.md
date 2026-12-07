@@ -7,7 +7,7 @@ Web'de gezinirken karşılaştığınız teknoloji etkinliklerini tek tıkla **E
 ## Nasıl Çalışır?
 
 1. **Anlık Veri Çekme (<50ms):** Herhangi bir sayfada eklenti ikonuna tıkladığınızda, sayfadaki yapılandırılmış verileri (`schema.org/Event` JSON-LD, OpenGraph etiketleri, `<time>` öğeleri ve sayfa başlığı/URL) anında okuyarak formu doldurur.
-2. **Sessiz Arka Plan Doldurma:** Sayfanın meta verilerinde etkinlik tarihi veya açıklaması eksikse, eklenti arka planda sessizce yerel WebGPU motorunu (`@mlc-ai/web-llm` offscreen dokümanı üzerinden) çalıştırır ve yalnızca boş, elle değiştirilmemiş alanları tamamlar. Herhangi bir model indirme penceresi veya yapay zeka ayarı göstermez.
+2. **İsteğe Bağlı Akıllı Doldurma (Opt-in Smart Autofill):** Varsayılan olarak kapalıdır. Kullanıcı, açılır penceredeki **Smart Autofill** anahtarı üzerinden (tek seferlik ~350 MB arka plan indirmesi bildirimiyle) açıkça onay vererek etkinleştirebilir. Etkinleştirildiğinde, sayfanın meta verilerinde tarih veya açıklama eksikse yerel model yalnızca boş ve elle değiştirilmemiş alanları doldurur. Onay verilmeden hiçbir indirme veya arka plan işlemi yapılmaz.
 3. **Sorunsuz Geri Çekim (Fallback):** WebGPU desteği olmayan ortamlarda veya kısıtlı tarayıcı sayfalarında (`chrome://`) hata vermeden anlık meta veri çıkarma ve manuel giriş ile çalışmaya devam eder.
 4. **Doğrudan Gönderim:** Etkinliği EventRadar'ın `POST /api/event-requests` endpoint'ine iletir.
 

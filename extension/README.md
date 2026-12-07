@@ -7,8 +7,8 @@ Save tech events from any webpage to **EventRadar** in one click.
 ## How It Works
 
 1. **Instant Extraction (<50ms):** When you click the extension icon on any webpage, it immediately reads structured metadata (`schema.org/Event` JSON-LD, OpenGraph tags, `<time>` elements, and page title/URL) to populate the form.
-2. **Silent Background Autofill:** If the event date or description is missing from the page's metadata, the extension quietly runs a local WebGPU engine (`@mlc-ai/web-llm` in an offscreen document) to extract and fill only the missing, untouched fields—without interrupting your workflow or showing any AI setup dialogs.
-3. **Graceful Fallback:** On pages without WebGPU support or restricted browser pages (`chrome://`), it seamlessly falls back to instant metadata extraction and manual entry.
+2. **Opt-in Smart Autofill:** Disabled by default. Users can opt in via the **Smart Autofill** toggle in the popup (with a clear notice about the one-time ~350 MB on-device download). When enabled and a page is missing its date or description, an on-device model fills only the missing, untouched fields. Nothing is downloaded or executed unless you opt in.
+3. **Graceful Fallback:** On devices without WebGPU support or restricted browser pages (`chrome://`), it falls back to instant metadata extraction and manual entry.
 4. **Direct Submission:** Submits the event to `POST /api/event-requests` on EventRadar.
 
 ## Installation (Chrome / Chromium)
