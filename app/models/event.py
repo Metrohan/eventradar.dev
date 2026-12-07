@@ -38,6 +38,9 @@ class Event(Base):
     image_url = Column(String(500))
     thumbnail_url = Column(String(500))
     source = Column(String(100), nullable=False)
+    canonical_event_id = Column(
+        Integer, ForeignKey("events.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     is_active = Column(Boolean, default=True, nullable=False)
     deactivation_reason = Column(String(16), nullable=True)
     scraped_at = Column(DateTime, default=func.now(), nullable=False)

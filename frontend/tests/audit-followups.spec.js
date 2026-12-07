@@ -128,6 +128,66 @@ test('tech-related filter narrows the list; with it off every event is shown', a
   await expect(page.locator('.event-card')).toHaveCount(3)
 })
 
+test('in-person filter keeps in-person and hybrid events; online-only and unknown are left out', async ({ page }) => {
+  const events = [
+    { ...future, id: 21, title: 'Yüz Yüze Meetup', attendance: 'in_person' },
+    { ...future, id: 22, title: 'Online Webinar', attendance: 'online' },
+    { ...future, id: 23, title: 'Hibrit Konferans', attendance: 'hybrid' },
+    { ...future, id: 24, title: 'Konumsuz Etkinlik', attendance: null },
+  ]
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events, total_count: 4, total_pages: 1 } }))
+  await page.goto('/')
+  await expect(page.locator('.event-card')).toHaveCount(4)
+  await page.locator('label.filter-toggle', { hasText: 'In person' }).click()
+  await expect(page.locator('.event-card')).toHaveCount(2)
+  await expect(page.getByText('Yüz Yüze Meetup', { exact: true })).toBeVisible()
+  await expect(page.getByText('Hibrit Konferans', { exact: true })).toBeVisible()
+  await expect(page.getByText('Online Webinar', { exact: true })).toHaveCount(0)
+  await expect(page).toHaveURL(/inperson=1/)
+  await page.locator('label.filter-toggle', { hasText: 'In person' }).click()
+  await expect(page.locator('.event-card')).toHaveCount(4)
+})
+
+test('exclude filters drop the chosen city / format and keep events where that field is unknown', async ({ page }) => {
+  const events = [
+    { ...future, id: 31, title: 'Istanbul Meetup', city: 'İstanbul', attendance: 'in_person' },
+    { ...future, id: 32, title: 'Ankara Workshop', city: 'Ankara', attendance: 'in_person' },
+    { ...future, id: 33, title: 'Online Webinar', city: null, attendance: 'online' },
+    { ...future, id: 34, title: 'Unknown Event', city: null, attendance: null },
+    { ...future, id: 35, title: 'Izmir Hybrid', city: 'İzmir', attendance: 'hybrid' },
+  ]
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events, total_count: 5, total_pages: 1 } }))
+  await page.goto('/')
+  await expect(page.locator('.event-card')).toHaveCount(5)
+
+  await page.getByLabel('Exclude city').selectOption({ label: 'İstanbul' })
+  await expect(page.locator('.event-card')).toHaveCount(4)
+  await expect(page.getByText('Istanbul Meetup', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Unknown Event', { exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/exclude_city=/)
+
+  await page.getByLabel('Exclude format').selectOption({ label: 'Online' })
+  await expect(page.locator('.event-card')).toHaveCount(3)
+  await expect(page.getByText('Online Webinar', { exact: true })).toHaveCount(0)
+  await expect(page).toHaveURL(/exclude_attendance=online/)
+
+  // The button's accessible name gains an icon glyph once Font Awesome loads,
+  // so match on its text instead of an exact role name.
+  await page.locator('button.filter-toggle', { hasText: 'Clear' }).click()
+  await expect(page.locator('.event-card')).toHaveCount(5)
+})
+
+test('exclude filters are restored from the URL', async ({ page }) => {
+  const events = [
+    { ...future, id: 41, title: 'Istanbul Meetup', city: 'İstanbul', attendance: 'in_person' },
+    { ...future, id: 42, title: 'Ankara Workshop', city: 'Ankara', attendance: 'online' },
+  ]
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events, total_count: 2, total_pages: 1 } }))
+  await page.goto('/?exclude_city=%C4%B0stanbul')
+  await expect(page.locator('.event-card')).toHaveCount(1)
+  await expect(page.getByText('Ankara Workshop', { exact: true })).toBeVisible()
+})
+
 test('event without a location gets no Event JSON-LD (Google requires one)', async ({ page }) => {
   await page.route('**/api/events/1', route => route.fulfill({ json: { ...future, location: null } }))
   await page.goto('/etkinlik/1')
