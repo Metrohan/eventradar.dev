@@ -68,7 +68,17 @@ def missing():
 
 @router.get("/etkinlik/{event_id:int}")
 def legacy_event(event_id: int, db: Session = Depends(get_db)):
-    event = db.query(Event).filter(Event.id == event_id, history_event_filter()).first()
+    event = db.query(Event).filter(Event.id == event_id).first()
+    if event is not None and event.canonical_event_id is not None:
+        event = (
+            db.query(Event)
+            .filter(Event.id == event.canonical_event_id, history_event_filter())
+            .first()
+        )
+    elif event is not None:
+        event = (
+            db.query(Event).filter(Event.id == event.id, history_event_filter()).first()
+        )
     return RedirectResponse(event_path(event), status_code=301) if event else missing()
 
 

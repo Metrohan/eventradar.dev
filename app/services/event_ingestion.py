@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from ..models.event import Event
 from ..models.tag import Tag
 from .date_extractor import parse_event_date
+from .event_dedup import deduplicate_active_events
 from .tag_service import classify_event
 from .location_normalizer import normalize_location
 from ..utils.event_dates import day_start, local_datetime, local_now
@@ -115,6 +116,7 @@ class EventIngestion:
         result = IngestionResult()
         db = self._session_factory()
         new_events: list[ScrapedEvent] = []
+        created_event_records: list[tuple[Event, ScrapedEvent]] = []
 
         # Card generation touches the filesystem; run it up front (cache hits
         # are file checks only) so it never happens inside a DB
@@ -170,7 +172,7 @@ class EventIngestion:
                 thumbnail_url = thumbnails.get(item.url)
 
                 try:
-                    is_new = False
+                    created_event: Event | None = None
                     with db.begin_nested():
                         date_value = normalize_date(item.date)
                         deadline_value = normalize_date(item.application_deadline)
@@ -197,7 +199,7 @@ class EventIngestion:
                                 topic_allowed,
                             )
                         else:
-                            self._create_event(
+                            created_event = self._create_event(
                                 db,
                                 item,
                                 date_value,
@@ -207,17 +209,22 @@ class EventIngestion:
                                 thumbnail_url,
                                 topic_allowed,
                             )
-                            is_new = True
 
-                    if is_new:
+                    if created_event is not None:
                         result.new += 1
                         if topic_allowed:
-                            new_events.append(item)
+                            created_event_records.append((created_event, item))
                     else:
                         result.updated += 1
                 except Exception:
                     result.failed_urls.append(item.url)
 
+            deduplicate_active_events(db)
+            new_events = [
+                item
+                for ev, item in created_event_records
+                if ev.canonical_event_id is None
+            ]
             db.commit()
         except Exception as exc:
             db.rollback()
@@ -246,6 +253,7 @@ class EventIngestion:
             for event in past_events:
                 event.is_active = False  # type: ignore[assignment]
                 event.deactivation_reason = "past"  # type: ignore[assignment]
+            deduplicate_active_events(db)
             db.commit()
             return len(past_events)
         except Exception as exc:
@@ -273,6 +281,7 @@ class EventIngestion:
             for event in stale_events:
                 event.is_active = False  # type: ignore[assignment]
                 event.deactivation_reason = "missing"  # type: ignore[assignment]
+            deduplicate_active_events(db)
             db.commit()
             return len(stale_events)
         except Exception as exc:
@@ -333,7 +342,7 @@ class EventIngestion:
         all_tags: dict[str, Tag],
         thumbnail_url: str | None = None,
         topic_allowed: bool = True,
-    ) -> None:
+    ) -> Event:
         event = Event(
             title=item.title,
             description=item.description,
@@ -362,6 +371,7 @@ class EventIngestion:
         db.flush()
         tag_names = classify_event(item.title or "", item.description)
         event.tags = [all_tags[name] for name in tag_names if name in all_tags]
+        return event
 
 
 def build_event_ingestion() -> EventIngestion:
