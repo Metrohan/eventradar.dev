@@ -12,16 +12,28 @@ export const TAG_STYLES = {
   diger:     { labelKey: 'tags.diger',     emoji: '📌', bg: 'rgba(148,163,184,0.15)',bgSelected: 'rgba(148,163,184,0.3)',color: '#94a3b8', border: 'rgba(148,163,184,0.4)' },
 }
 
-const TagBadge = ({ name, selected = false, clickable = false, onClick }) => {
+const TagBadge = ({ name, selected = false, filterState, clickable = false, onClick }) => {
   const { t } = useTranslation()
   const s = TAG_STYLES[name] || TAG_STYLES.diger
+  const state = filterState || (selected ? 'include' : 'neutral')
+  const isInclude = state === 'include'
+  const isExclude = state === 'exclude'
 
   const Element = clickable ? 'button' : 'span'
+
+  const background = isExclude
+    ? 'rgba(239,68,68,0.18)'
+    : isInclude
+      ? s.bgSelected
+      : s.bg
+  const borderColor = isExclude ? '#ef4444' : isInclude ? s.color : s.border
+  const color = isExclude ? '#ef4444' : s.color
 
   return (
     <Element
       type={clickable ? 'button' : undefined}
-      aria-pressed={clickable ? selected : undefined}
+      aria-pressed={clickable ? (isExclude ? 'mixed' : isInclude) : undefined}
+      data-filter-state={clickable ? state : undefined}
       onClick={clickable ? onClick : undefined}
       style={{
         display: 'inline-flex',
@@ -29,9 +41,9 @@ const TagBadge = ({ name, selected = false, clickable = false, onClick }) => {
         gap: '3px',
         padding: '3px 8px',
         borderRadius: '6px',
-        background: selected ? s.bgSelected : s.bg,
-        border: `1px solid ${selected ? s.color : s.border}`,
-        color: s.color,
+        background,
+        border: `1px solid ${borderColor}`,
+        color,
         fontSize: '0.7rem',
         fontWeight: 700,
         cursor: clickable ? 'pointer' : 'default',
@@ -40,8 +52,9 @@ const TagBadge = ({ name, selected = false, clickable = false, onClick }) => {
         whiteSpace: 'nowrap',
       }}
     >
+      {isExclude && <span>{t('eventListing.notPrefix')}</span>}
       <span>{s.emoji}</span>
-      <span>{t(s.labelKey)}</span>
+      <span style={isExclude ? { textDecoration: 'line-through' } : undefined}>{t(s.labelKey)}</span>
     </Element>
   )
 }
