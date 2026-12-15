@@ -13,6 +13,7 @@ from ..models.event import Event
 from ..models.tag import Tag
 from ..services.location_normalizer import CITY_NAMES
 from ..services.event_lifecycle import history_event_filter, visible_event_filter
+from ..services.public_status import PublicStatusService
 from ..services.seo_head import (
     _event_meta,
     _render,
@@ -48,9 +49,13 @@ def page(head, body, status=200):
         + "</script>"
         "<style>body{font:18px/1.7 system-ui;max-width:850px;margin:40px auto;padding:0 20px;"
         "color:#e2e8f0;background:#0f172a}a{color:#38bdf8}h1{line-height:1.25}"
-        "p{white-space:pre-line}dt{font-weight:bold}dd{margin:0 0 16px}li{margin:12px 0}</style>"
+        "p{white-space:pre-line}dt{font-weight:bold}dd{margin:0 0 16px}li{margin:12px 0}"
+        "table{width:100%;border-collapse:collapse;margin:16px 0;font-size:15px}"
+        "th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #334155}"
+        "th{color:#94a3b8}</style>"
         '</head><body><header><a href="/">TechEventRadar</a> · '
-        '<a href="/kategoriler">Kategoriler</a> · <a href="/sehirler">Şehirler</a></header>'
+        '<a href="/kategoriler">Kategoriler</a> · <a href="/sehirler">Şehirler</a> · '
+        '<a href="/status">Durum</a></header>'
         "<main>" + body + "</main></body></html>",
         status_code=status,
     )
@@ -281,3 +286,92 @@ def city_page(city: str, db: Session = Depends(get_db)):
         .all()
     )
     return listing("/sehirler/" + city, name + " etkinlikleri", events)
+
+
+@router.get("/status")
+def public_status_page(db: Session = Depends(get_db)):
+    data = PublicStatusService(db).get_status()
+    status_labels = {
+        "operational": "Çalışıyor",
+        "degraded": "Kısmi Sorun",
+        "unknown": "Henüz Çalışma Verisi Yok",
+    }
+    status_text = status_labels.get(data["status"], data["status"])
+    scrapers = data["scrapers"]
+    events = data["events"]
+    dedup = data["deduplication"]
+    usage = data["usage"]
+
+    success_str = (
+        f"%{scrapers['overall_success_rate_percent']}"
+        if scrapers["overall_success_rate_percent"] is not None
+        else "—"
+    )
+    duration_str = (
+        f"{scrapers['avg_duration_seconds']} sn"
+        if scrapers["avg_duration_seconds"] is not None
+        else "—"
+    )
+    dedup_rate_str = (
+        f"%{dedup['duplicate_update_rate_percent']}"
+        if dedup["duplicate_update_rate_percent"] is not None
+        else "—"
+    )
+
+    rows = []
+    for src in scrapers["sources"]:
+        sr = (
+            f"%{src['success_rate_percent']}"
+            if src["success_rate_percent"] is not None
+            else "—"
+        )
+        last = src["last_status"] or "—"
+        last_at = (src["last_run_at"] or "—")[:19].replace("T", " ")
+        rows.append(
+            "<tr>"
+            f"<td>{esc(src['source'])}</td>"
+            f"<td>{esc(last)}</td>"
+            f"<td>{esc(sr)}</td>"
+            f"<td>%{esc(src['completeness_percent'])}</td>"
+            f"<td>{esc(src['active_events'])}</td>"
+            f"<td>{esc(last_at)}</td>"
+            "</tr>"
+        )
+
+    body = (
+        f"<h1>Sistem Durumu: {esc(status_text)}</h1>"
+        "<p>TechEventRadar scraper sağlığı, tekilleştirme (duplicate detection) ve "
+        "anonimleştirilmiş kullanım özeti. JSON çıktı: "
+        '<a href="/api/status">/api/status</a>.</p>'
+        "<h2>Özet Metrikler</h2>"
+        "<dl>"
+        f"<dt>Aktif Etkinlikler</dt><dd>{esc(events['active'])} aktif "
+        f"(toplam {esc(events['total'])} kayıt)</dd>"
+        f"<dt>Scraper Başarı Oranı (son {esc(scrapers['recent_runs_analyzed'])} koşu)</dt>"
+        f"<dd>{esc(success_str)} · Ortalama süre: {esc(duration_str)}</dd>"
+        f"<dt>Duplicate Detection & Tekilleştirme</dt>"
+        f"<dd>{esc(events['canonical_duplicates_merged'])} kanonik birleştirme "
+        f"(%{esc(events['canonical_duplicate_rate_percent'])}) · "
+        f"Son pencerede {esc(dedup['recent_deduplicated_updates'])}/{esc(dedup['recent_fetched'])} "
+        f"tekrar güncelleme ({esc(dedup_rate_str)})</dd>"
+        f"<dt>Anonim Kullanım İstatistikleri (KVKK uyumlu, çerezsiz)</dt>"
+        f"<dd>Bugün: {esc(usage['requests_today'])} istek · "
+        f"Son 30 gün: {esc(usage['requests_30d'])} istek · "
+        f"Saklama penceresi ({esc(usage['retention_days'])} gün): {esc(usage['requests_total'])} istek</dd>"
+        "</dl>"
+        "<h2>Kaynak Bazlı Scraper Sağlığı</h2>"
+        "<table><thead><tr>"
+        "<th>Kaynak</th><th>Son Durum</th><th>Başarı</th>"
+        "<th>Veri Tamlığı</th><th>Aktif</th><th>Son Koşu (UTC)</th>"
+        "</tr></thead><tbody>" + "".join(rows) + "</tbody></table>"
+    )
+    return page(
+        _render(
+            _Meta(
+                "Sistem Durumu | TechEventRadar",
+                "TechEventRadar scraper başarı oranları, tekilleştirme ve anonim kullanım metrikleri.",
+                "/status",
+            )
+        ),
+        body,
+    )

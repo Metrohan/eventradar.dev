@@ -119,10 +119,13 @@ After the stack starts:
 | Patika.dev / Skillcamp | Active | HTTP |
 | Komünite | Active | HTTP |
 
+> See [DATA_SOURCES.md](DATA_SOURCES.md) for data collection scope, attribution, and takedown/opt-out policy.
+
 ## API
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
+- Public status page & operational metrics: <http://localhost:8000/status> (`GET /api/status` JSON — scraper success rates, duplicate detection, and anonymized usage stats)
 - Events: `GET /api/events?page=1&page_size=20&active_only=true`
 - Source catalog: `GET /api/sources`
 

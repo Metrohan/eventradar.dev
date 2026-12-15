@@ -153,10 +153,13 @@ curl http://localhost:8000/health
 | Patika.dev / Skillcamp | ✅ Aktif | HTTP |
 | Komünite | ✅ Aktif | HTTP |
 
+> Veri toplama ilkeleri, atıf ve kaldırma/opt-out politikası için bkz. [DATA_SOURCES.md](DATA_SOURCES.md).
+
 ## API Docs
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
+- Public durum sayfası & operasyonel metrikler: <http://localhost:8000/status> (`GET /api/status` JSON — scraper başarı oranları, duplicate detection ve anonim kullanım istatistikleri)
 - Etkinlikler: `GET /api/events?page=1&page_size=20&active_only=true`
 - Kaynak kataloğu: `GET /api/sources`
 
