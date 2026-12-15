@@ -10,6 +10,7 @@ from ..services.announcement_service import AnnouncementService
 from ..services.suggestion_service import SuggestionService
 from ..services.event_request_service import EventRequestService
 from ..services.source_catalog import get_enabled_sources
+from ..services.public_status import PublicStatusService
 from ..services.rate_limiter import FixedWindowRateLimiter, client_key
 from ..services.rss_service import build_events_rss
 from ..services.calendar_service import build_events_calendar
@@ -369,12 +370,18 @@ async def get_status(db: Session = Depends(get_db)):
                 )
 
         scrapers.sort(key=lambda s: s["last_run"] or "", reverse=True)
+        telemetry = PublicStatusService(db).get_status()
 
         return {
+            "status": telemetry["status"],
             "active_events": active_count,
             "total_events": total_count,
             "scrapers": scrapers,
-            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "scraper_summary": telemetry["scrapers"],
+            "events": telemetry["events"],
+            "deduplication": telemetry["deduplication"],
+            "usage": telemetry["usage"],
+            "generated_at": telemetry["generated_at"],
         }
     except Exception as e:
         logger.error("Public request failed (%s)", type(e).__name__)
