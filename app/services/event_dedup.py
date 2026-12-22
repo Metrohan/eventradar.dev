@@ -115,6 +115,28 @@ def _connected_components(events: list[Event]) -> list[list[Event]]:
     return components
 
 
+def _pick_winner(component: list[Event]) -> Event:
+    """Keep the current canonical of a group; score only picks a new one.
+
+    The canonical event's URL is the one in the sitemap. Re-scoring every run
+    let a more complete duplicate take over, so the listed URL started to 301
+    and Google reported sitemap pages as "Page with redirect". An event that
+    other members already point to stays the winner while it is active.
+    """
+    ids = {int(cast(int, ev.id)) for ev in component}
+    targets = {
+        int(cast(int, ev.canonical_event_id))
+        for ev in component
+        if ev.canonical_event_id is not None
+    }
+    incumbents = [
+        ev
+        for ev in component
+        if ev.canonical_event_id is None and int(cast(int, ev.id)) in targets & ids
+    ]
+    return max(incumbents or component, key=event_completeness_score)
+
+
 def deduplicate_active_events(db: Session) -> DeduplicationResult:
     """Link cross-source duplicates among active events; unlink orphaned rows.
 
@@ -139,7 +161,7 @@ def deduplicate_active_events(db: Session) -> DeduplicationResult:
             if len(component) < 2:
                 continue
             groups_merged += 1
-            winner = max(component, key=event_completeness_score)
+            winner = _pick_winner(component)
             winner_id = int(cast(int, winner.id))
             desired[winner_id] = None
             for ev in component:
