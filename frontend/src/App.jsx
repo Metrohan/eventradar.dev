@@ -36,6 +36,9 @@ const BlogPage = lazy(() => import('./pages/BlogPage'))
 const BlogDetailPage = lazy(() => import('./pages/BlogDetailPage'))
 import { AuthProvider } from './contexts/AuthContext'
 import { ThemeProvider } from './contexts/ThemeContext'
+import { AccessibilityProvider } from './contexts/AccessibilityContext'
+import AccessibilityWidget from './components/AccessibilityWidget'
+import './styles/accessibility.css'
 import { Toaster } from 'react-hot-toast'
 
 // Protected Route Wrapper
@@ -56,8 +59,9 @@ const ProtectedRoute = ({ children }) => {
 function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <ErrorBoundary>
+      <AccessibilityProvider>
+        <AuthProvider>
+          <ErrorBoundary>
           <div className="App d-flex flex-column min-vh-100">
             <ScrollToTop />
             <Header />
@@ -118,8 +122,10 @@ function App() {
               }}
             />
           </div>
+          <AccessibilityWidget />
         </ErrorBoundary>
       </AuthProvider>
+      </AccessibilityProvider>
     </ThemeProvider>
   )
 }

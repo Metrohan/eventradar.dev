@@ -389,5 +389,50 @@
       "desc": "Follow with your favourite feed reader",
       "action": "Open Feed"
     }
+  },
+  "a11y": {
+    "title": "Accessibility",
+    "openPanel": "Open accessibility settings",
+    "closePanel": "Close accessibility settings",
+    "normal": "Normal",
+    "resetAll": "Reset All Settings",
+    "sections": {
+      "presets": "Preset Profiles",
+      "typography": "Typography & Reading",
+      "colorContrast": "Color & Contrast",
+      "highlights": "Visual Highlights"
+    },
+    "presets": {
+      "low-vision": "Low Vision",
+      "dyslexia": "Dyslexia",
+      "focus": "Focus Mode",
+      "motion": "Motion Sensitivity"
+    },
+    "textSize": "Text Size",
+    "lineHeight": "Line Height",
+    "textSpacing": "Text Spacing",
+    "spacing": {
+      "normal": "Normal",
+      "medium": "Medium",
+      "wide": "Wide"
+    },
+    "readableFont": "Readable Font",
+    "textMagnifier": "Text Magnifier",
+    "contrastLabel": "Color Contrast",
+    "contrast": {
+      "normal": "Normal",
+      "invert": "Invert Colors",
+      "dark": "Dark",
+      "light": "Light",
+      "high-contrast": "High Contrast"
+    },
+    "saturationLabel": "Saturation",
+    "saturation": {
+      "normal": "Normal",
+      "low": "Low Saturation",
+      "grayscale": "Grayscale"
+    },
+    "highlightHeadings": "Highlight Headings",
+    "highlightLinks": "Highlight Links"
   }
 }
