@@ -419,17 +419,17 @@ Projeye katkıda bulunan herkese teşekkürler! Bu liste her main push'unda [con
                 </a>
             </td>
             <td align="center">
+                <a href="https://github.com/farukerdem34">
+                    <img src="https://avatars.githubusercontent.com/u/98034193?v=4" width="64;" alt="farukerdem34"/>
+                    <br />
+                    <sub><b>Faruk</b></sub>
+                </a>
+            </td>
+            <td align="center">
                 <a href="https://github.com/aqilaziz">
                     <img src="https://avatars.githubusercontent.com/u/46887634?v=4" width="64;" alt="aqilaziz"/>
                     <br />
                     <sub><b>aqilaziz</b></sub>
-                </a>
-            </td>
-            <td align="center">
-                <a href="https://github.com/blut-agent">
-                    <img src="https://avatars.githubusercontent.com/u/278569635?v=4" width="64;" alt="blut-agent"/>
-                    <br />
-                    <sub><b>Blut-agent</b></sub>
                 </a>
             </td>
             <td align="center">
