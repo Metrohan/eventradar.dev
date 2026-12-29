@@ -244,7 +244,50 @@ def test_blog_post_head_only_for_published_posts(test_db):
 
     assert "<title>Yazı hafta-1 | TechEventRadar</title>" in live
     assert 'href="https://eventradar.dev/blog/hafta-1"' in live
+    blog_ld = _ld(live, "blog-jsonld")
+    assert blog_ld is not None
+    assert blog_ld["@type"] == "BlogPosting"
+    assert blog_ld["headline"] == "Yazı hafta-1"
+    assert blog_ld["mainEntityOfPage"] == "https://eventradar.dev/blog/hafta-1"
     assert 'content="noindex, follow"' in draft
+
+
+def test_blog_body_renders_published_post_and_index_fallback(test_db):
+    test_db.add_all(
+        [
+            BlogPost(
+                slug="hafta-1",
+                title="Haftalık <script>bad</script> Özet",
+                summary="Kısa özet",
+                content="Etkinlik listesi içeriği",
+                week_start=datetime(2026, 12, 14).date(),
+                week_end=datetime(2026, 12, 20).date(),
+                is_published=True,
+            ),
+            BlogPost(
+                slug="taslak-1",
+                title="Taslak Yazı",
+                summary="Görünmemeli",
+                content="Gizli",
+                week_start=datetime(2026, 12, 21).date(),
+                week_end=datetime(2026, 12, 27).date(),
+                is_published=False,
+            ),
+        ]
+    )
+    test_db.commit()
+
+    detail = build_home_body("/blog/hafta-1", test_db)
+    assert detail.startswith("<div data-ssr-fallback>")
+    assert "&lt;script&gt;bad&lt;/script&gt;" in detail
+    assert "<script>bad" not in detail
+    assert "Etkinlik listesi içeriği" in detail
+    assert build_home_body("/blog/taslak-1", test_db) == ""
+    assert build_home_body("/blog/yok", test_db) == ""
+
+    index = build_home_body("/blog", test_db)
+    assert 'href="/blog/hafta-1"' in index
+    assert "taslak-1" not in index
 
 
 def test_endpoint_returns_html_fragment(test_db):

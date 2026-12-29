@@ -122,3 +122,19 @@ def test_public_status_metrics_and_no_error_leak(client, test_db):
     assert "/api/status" in html_resp.text
     assert "Kodluyoruz" in html_resp.text
     assert "SECRET_INTERNAL_STACKTRACE" not in html_resp.text
+
+
+def test_nginx_proxies_status_route_to_backend():
+    import re
+    from pathlib import Path
+
+    nginx_conf = (
+        Path(__file__).resolve().parents[1] / "frontend/nginx.conf"
+    ).read_text()
+    match = re.search(
+        r"location\s+~\s+(\S+)\s*\{[^}]*proxy_pass\s+http://backend:8000;", nginx_conf
+    )
+    assert match is not None
+    pattern = re.compile(match.group(1))
+    assert pattern.search("/status") is not None
+    assert pattern.search("/status-other") is None

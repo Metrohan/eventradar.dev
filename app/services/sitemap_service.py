@@ -22,6 +22,7 @@ STATIC_PAGES = [
     ("/bootcamp-rehberi", "weekly", "0.7"),
     ("/egitim-kaynaklari", "weekly", "0.6"),
     ("/etkinlik-talep", "monthly", "0.4"),
+    ("/status", "daily", "0.5"),
 ]
 
 
