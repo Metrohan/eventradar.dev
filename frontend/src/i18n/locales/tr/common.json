@@ -384,5 +384,50 @@
       "desc": "Feed okuyucuyla takip et",
       "action": "Feed'i Aç"
     }
+  },
+  "a11y": {
+    "title": "Erişilebilirlik",
+    "openPanel": "Erişilebilirlik ayarlarını aç",
+    "closePanel": "Erişilebilirlik ayarlarını kapat",
+    "normal": "Normal",
+    "resetAll": "Tüm Ayarları Sıfırla",
+    "sections": {
+      "presets": "Hazır Profiller",
+      "typography": "Tipografi ve Okuma",
+      "colorContrast": "Renk ve Kontrast",
+      "highlights": "Görsel Vurgulamalar"
+    },
+    "presets": {
+      "low-vision": "Az Gören",
+      "dyslexia": "Disleksi",
+      "focus": "Odaklanma Modu",
+      "motion": "Hareket Hassasiyeti"
+    },
+    "textSize": "Metin Boyutu",
+    "lineHeight": "Satır Yüksekliği",
+    "textSpacing": "Metin Aralığı",
+    "spacing": {
+      "normal": "Normal",
+      "medium": "Orta",
+      "wide": "Geniş"
+    },
+    "readableFont": "Okunaklı Yazı Tipi",
+    "textMagnifier": "Metin Büyüteci",
+    "contrastLabel": "Renk Kontrastı",
+    "contrast": {
+      "normal": "Normal",
+      "invert": "Renkleri Çevir",
+      "dark": "Koyu",
+      "light": "Açık",
+      "high-contrast": "Yüksek Kontrast"
+    },
+    "saturationLabel": "Doygunluk",
+    "saturation": {
+      "normal": "Normal",
+      "low": "Düşük Doygunluk",
+      "grayscale": "Gri Tonlama"
+    },
+    "highlightHeadings": "Başlıkları Vurgula",
+    "highlightLinks": "Bağlantıları Vurgula"
   }
 }
