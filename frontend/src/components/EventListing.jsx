@@ -96,7 +96,7 @@ const EventListing = ({
     if (dateTo) params.to = dateTo
     setSearchParams(params, { replace: true })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchTerm, selectedSource, selectedLocation, showPastEvents, selectedTags, freeOnly, favoritesOnly, techOnly, inPersonOnly, excludedCity, excludedAttendance, dateFrom, dateTo])
+  }, [searchTerm, selectedSource, sourceMode, selectedLocation, locationMode, showPastEvents, selectedTags, excludedTags, freeOnly, favoritesOnly, techOnly, inPersonOnly, excludedCity, excludedAttendance, dateFrom, dateTo])
 
   React.useEffect(() => {
     if (usesPresetFilters) return
@@ -208,7 +208,7 @@ const EventListing = ({
     excludedTags.length > 0
 
   const hasFilters = searchTerm || selectedSource || selectedLocation || showPastEvents ||
-    selectedTags.length > 0 || freeOnly || favoritesOnly || techOnly || inPersonOnly || excludedCity || excludedAttendance || dateFrom || dateTo
+    selectedTags.length > 0 || excludedTags.length > 0 || freeOnly || favoritesOnly || techOnly || inPersonOnly || excludedCity || excludedAttendance || dateFrom || dateTo
 
   return (
     <div className="container py-4">
