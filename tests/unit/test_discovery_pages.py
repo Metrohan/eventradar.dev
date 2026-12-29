@@ -260,3 +260,27 @@ def test_sitemap_lists_a_city_page_only_when_the_city_has_events(client, test_db
 
     assert "https://eventradar.dev/sehirler/istanbul" in sitemap
     assert "https://eventradar.dev/sehirler/ankara" not in sitemap
+
+
+def test_category_index_links_only_categories_with_a_current_event(client, test_db):
+    from app.models.tag import Tag
+
+    atolye = test_db.query(Tag).filter(Tag.name == "atolye").one()
+    event = make_event(test_db)
+    event.tags.append(atolye)
+    test_db.commit()
+
+    page = client.get("/kategoriler").text
+
+    assert 'href="/kategoriler/atolye"' in page
+    assert 'href="/kategoriler/hackathon"' not in page
+    assert "noindex" not in page
+
+
+def test_category_index_without_any_category_is_noindex(client, test_db):
+    make_event(test_db)  # untagged
+
+    page = client.get("/kategoriler").text
+
+    assert 'href="/kategoriler/' not in page
+    assert "noindex" in page

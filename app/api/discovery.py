@@ -202,7 +202,17 @@ def listing(path, title, events):
 
 @router.get("/kategoriler")
 def categories(db: Session = Depends(get_db)):
-    tags = db.query(Tag).order_by(Tag.name).all()
+    # Link only categories that have a current event: an empty category page is
+    # noindex and only looks like a soft 404 to a crawler that follows the link.
+    tags = (
+        db.query(Tag)
+        .join(Event.tags)
+        .filter(*visible_event_filter())
+        .distinct()
+        .order_by(Tag.name)
+        .all()
+    )
+    populated = [tag for tag in tags if re.fullmatch(r"[a-z0-9-]+", str(tag.name))]
     body = (
         "<h1>Kategoriler</h1><ul>"
         + "".join(
@@ -211,17 +221,18 @@ def categories(db: Session = Depends(get_db)):
             + '">'
             + esc(tag.label)
             + "</a></li>"
-            for tag in tags
-            if re.fullmatch(r"[a-z0-9-]+", str(tag.name))
+            for tag in populated
         )
         + "</ul>"
     )
+    if not populated:
+        body += "<p>Şu anda kategorize edilmiş etkinlik bulunmuyor.</p>"
     return page(
         _render(
             _Meta(
                 "Etkinlik kategorileri | TechEventRadar",
                 "Teknoloji etkinlik kategorileri.",
-                "/kategoriler",
+                "/kategoriler" if populated else None,
             )
         ),
         body,
