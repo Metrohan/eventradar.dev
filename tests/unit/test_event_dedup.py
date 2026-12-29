@@ -237,3 +237,90 @@ def test_ingestion_suppresses_notification_for_duplicate_and_unlinks_orphan(
         assert coderspace.canonical_event_id is None
     finally:
         db.close()
+
+
+def test_canonical_stays_put_when_a_more_complete_duplicate_appears(client, test_db):
+    """The sitemap URL of a group must not start redirecting on a later run."""
+    incumbent = Event(
+        title="Yenilikçi Fikirler Kampı",
+        url="https://www.youthall.com/tr/etkinlikler/yenilikci-fikirler-kampi/",
+        source="Youthall",
+        date=_future(10, hour=0, minute=0),
+        is_active=True,
+    )
+    early_duplicate = Event(
+        title="Yenilikçi Fikirler Kampı",
+        url="https://coderspace.io/etkinlikler/yenilikci-fikirler-kampi/",
+        source="Coderspace",
+        date=None,
+        is_active=True,
+    )
+    test_db.add_all([incumbent, early_duplicate])
+    test_db.commit()
+    deduplicate_active_events(test_db)
+    test_db.commit()
+    test_db.refresh(early_duplicate)
+    assert early_duplicate.canonical_event_id == incumbent.id
+
+    # A later scrape brings a richer copy from a third source, and the
+    # duplicate that already points at the incumbent gains a deadline.
+    richer = Event(
+        title="Yenilikçi Fikirler Kampı",
+        url="https://anbeankampus.co/yenilikci-fikirler-kampi/",
+        source="Anbean",
+        date=_future(10, hour=9, minute=30),
+        application_deadline=_future(5),
+        city="İstanbul",
+        description="Ayrıntılı açıklama, en az kırk karakter uzunluğunda bir metin.",
+        is_active=True,
+    )
+    test_db.add(richer)
+    early_duplicate.application_deadline = _future(5)
+    test_db.commit()
+
+    result = deduplicate_active_events(test_db)
+    test_db.commit()
+    for ev in (incumbent, early_duplicate, richer):
+        test_db.refresh(ev)
+
+    assert incumbent.canonical_event_id is None
+    assert early_duplicate.canonical_event_id == incumbent.id
+    assert richer.canonical_event_id == incumbent.id
+    assert result.unlinked == 0
+
+    sitemap = client.get("/sitemap.xml").text
+    assert f"/events/{incumbent.slug}</loc>" in sitemap
+    assert f"/events/{richer.slug}</loc>" not in sitemap
+    assert (
+        client.get(f"/events/{incumbent.slug}", follow_redirects=False).status_code
+        == 200
+    )
+
+
+def test_sitemap_event_urls_answer_200_without_redirect(client, test_db):
+    canonical = Event(
+        title="Product & Marketing Career Days 2027",
+        url="https://anbeankampus.co/product-marketing-career-days-2027/",
+        source="Anbean",
+        date=_future(60, hour=9, minute=0),
+        is_active=True,
+    )
+    duplicate = Event(
+        title="Product & Marketing Career Days 2027",
+        url="https://coderspace.io/etkinlikler/product-marketing-career-days-2027/",
+        source="Coderspace",
+        date=_future(60, hour=0, minute=0),
+        is_active=True,
+    )
+    test_db.add_all([canonical, duplicate])
+    test_db.commit()
+    deduplicate_active_events(test_db)
+    test_db.commit()
+
+    import re
+
+    sitemap = client.get("/sitemap.xml").text
+    paths = re.findall(r"<loc>https://eventradar\.dev(/events/[^<]+)</loc>", sitemap)
+    assert paths
+    for path in paths:
+        assert client.get(path, follow_redirects=False).status_code == 200, path
