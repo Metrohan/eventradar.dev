@@ -300,7 +300,27 @@ def build_head(path: str, db: Session) -> str:
             .first()
         )
         if post:
-            meta = _Meta(page_title(str(post.title)), str(post.summary), path)
+            blog_schema: dict = {
+                "@context": "https://schema.org",
+                "@type": "BlogPosting",
+                "headline": str(post.title),
+                "description": str(post.summary),
+                "image": BANNER_URL,
+                "author": {"@type": "Organization", "name": SITE_NAME},
+                "publisher": {"@type": "Organization", "name": SITE_NAME},
+                "mainEntityOfPage": SITE_URL + path,
+            }
+            published_at = getattr(post, "published_at", None) or getattr(
+                post, "created_at", None
+            )
+            if published_at is not None:
+                blog_schema["datePublished"] = published_at.isoformat()
+            meta = _Meta(
+                page_title(str(post.title)),
+                str(post.summary),
+                path,
+                json_ld=[("blog-jsonld", blog_schema)],
+            )
 
     return _render(meta or _Meta(DEFAULT_TITLE, DEFAULT_DESCRIPTION, None))
 
@@ -316,14 +336,54 @@ _HOME_BODY_STYLE = (
 
 
 def build_home_body(path: str, db: Session) -> str:
-    """Crawler-readable content for the home page, placed inside #root by nginx SSI.
+    """Crawler-readable content for SPA pages, placed inside #root by nginx SSI.
 
-    Returns "" for every other path and when nothing is upcoming, so the SSI
-    include never injects a list onto unrelated URLs. The wrapper carries
-    `data-ssr-fallback`: the client discards it and renders the SPA normally
-    (it is not a prerender snapshot, so it must not be hydrated).
+    Covers "/", "/blog" and "/blog/<slug>"; returns "" for every other path or
+    when there is nothing to show, so the SSI include never injects fallback
+    markup onto unrelated URLs. The wrapper carries `data-ssr-fallback`: the
+    client discards it and renders the SPA normally (it is not a prerender
+    snapshot, so it must not be hydrated).
     """
-    if _normalize(path) != "/":
+    norm = _normalize(path)
+    if norm == "/blog":
+        posts = (
+            db.query(BlogPost)
+            .filter(BlogPost.is_published.is_(True))
+            .order_by(BlogPost.week_start.desc(), BlogPost.id.desc())
+            .limit(HOME_EVENT_LIMIT)
+            .all()
+        )
+        if not posts:
+            return ""
+        items = "".join(
+            f'<li><a href="/blog/{_esc(str(post.slug))}">{_esc(str(post.title))}</a>'
+            + (f" — {_esc(str(post.summary))}" if post.summary else "")
+            + "</li>"
+            for post in posts
+        )
+        return (
+            "<div data-ssr-fallback>"
+            + _HOME_BODY_STYLE
+            + "<h1>Haftalık Teknoloji Etkinlikleri</h1>"
+            + f"<ul>{items}</ul></div>"
+        )
+    if match := _BLOG_RE.match(norm):
+        post = (
+            db.query(BlogPost)
+            .filter(BlogPost.slug == match.group(1), BlogPost.is_published.is_(True))
+            .first()
+        )
+        if not post:
+            return ""
+        return (
+            "<div data-ssr-fallback>"
+            + _HOME_BODY_STYLE
+            + f"<article><h1>{_esc(str(post.title))}</h1>"
+            + f"<p>{_esc(str(post.summary))}</p>"
+            + f'<div style="white-space:pre-line">{_esc(str(post.content))}</div>'
+            + '<p><a href="/blog">Tüm yazılar</a></p></article></div>'
+        )
+    if norm != "/":
         return ""
     events = (
         db.query(Event)
