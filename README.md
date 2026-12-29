@@ -130,6 +130,14 @@ curl http://localhost:8000/health
 # Frontend: http://localhost:3000
 ```
 
+> **Apple Silicon (macOS ARM64):** Bazı Python bağımlılıkları `linux/amd64` mimarisi gerektirir. Bunun için ek override dosyasını kullanabilir veya `DOCKER_DEFAULT_PLATFORM` değişkenini ayarlayabilirsiniz:
+>
+> ```bash
+> docker compose -f docker-compose.yml -f docker-compose.silicon.yml up -d --build
+> # veya
+> DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose up -d --build
+> ```
+
 ## Scrapers
 
 | Kaynak | Durum | Çalışma biçimi |
@@ -145,10 +153,13 @@ curl http://localhost:8000/health
 | Patika.dev / Skillcamp | ✅ Aktif | HTTP |
 | Komünite | ✅ Aktif | HTTP |
 
+> Veri toplama ilkeleri, atıf ve kaldırma/opt-out politikası için bkz. [DATA_SOURCES.md](DATA_SOURCES.md).
+
 ## API Docs
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
+- Public durum sayfası & operasyonel metrikler: <http://localhost:8000/status> (`GET /api/status` JSON — scraper başarı oranları, duplicate detection ve anonim kullanım istatistikleri)
 - Etkinlikler: `GET /api/events?page=1&page_size=20&active_only=true`
 - Kaynak kataloğu: `GET /api/sources`
 
