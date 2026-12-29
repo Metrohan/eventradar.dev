@@ -96,6 +96,14 @@ After the stack starts:
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
 
+> **Apple Silicon (macOS ARM64):** Some Python dependencies require `linux/amd64`. Use the dedicated override file or set `DOCKER_DEFAULT_PLATFORM`:
+>
+> ```bash
+> docker compose -f docker-compose.yml -f docker-compose.silicon.yml up -d --build
+> # or
+> DOCKER_DEFAULT_PLATFORM=linux/amd64 docker compose up -d --build
+> ```
+
 ## Scrapers
 
 | Source | Status | Fetch mode |
@@ -111,10 +119,13 @@ After the stack starts:
 | Patika.dev / Skillcamp | Active | HTTP |
 | Komünite | Active | HTTP |
 
+> See [DATA_SOURCES.md](DATA_SOURCES.md) for data collection scope, attribution, and takedown/opt-out policy.
+
 ## API
 
 - Swagger UI: <http://localhost:8000/docs>
 - Health check: <http://localhost:8000/health>
+- Public status page & operational metrics: <http://localhost:8000/status> (`GET /api/status` JSON — scraper success rates, duplicate detection, and anonymized usage stats)
 - Events: `GET /api/events?page=1&page_size=20&active_only=true`
 - Source catalog: `GET /api/sources`
 
@@ -378,3 +389,7 @@ Thanks to everyone who contributed to this project! This list is auto-updated on
 	<tbody>
 </table>
 <!-- readme: contributors -end -->
+
+## 🧩 Browser Extension
+
+Save tech events from any webpage to EventRadar in one click using the **EventRadar Quick Add** browser extension. See [extension/README.md](extension/README.md) ([Türkçe](extension/README.tr.md)) for installation and usage instructions.
