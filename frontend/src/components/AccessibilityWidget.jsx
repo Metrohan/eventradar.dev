@@ -50,8 +50,8 @@ const AccessibilityWidget = () => {
       setMagnifier({
         visible: true,
         text,
-        x: Math.min(e.clientX + 16, window.innerWidth - 440),
-        y: Math.min(e.clientY + 16, window.innerHeight - 140),
+        x: Math.max(8, Math.min(e.clientX + 16, window.innerWidth - 440)),
+        y: Math.max(8, Math.min(e.clientY + 16, window.innerHeight - 140)),
       });
     };
 

@@ -55,7 +55,7 @@
 
 /* Readable Font */
 :root[data-a11y-readable-font="true"] .App,
-:root[data-a11y-readable-font="true"] .App * {
+:root[data-a11y-readable-font="true"] .App *:not(.fa):not(.fas):not(.far):not(.fab):not(.fal):not(.fad):not([class*="fa-"]) {
   font-family: 'Verdana', 'Arial', 'Helvetica Neue', sans-serif !important;
 }
 
